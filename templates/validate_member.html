@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .validate-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .validate-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: transform 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .validate-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .form-control {
+        border-radius: 12px;
+        border: 1px solid #e0e0e0;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+        outline: none;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 8px;
+    }
+    .btn-validate {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 12px;
+        padding: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-validate:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .how-it-works {
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        border: none;
+        border-radius: 15px;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-form {
+        animation: fadeInUp 0.5s ease;
+    }
+    .input-icon {
+        position: relative;
+    }
+    .input-icon i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .input-icon .form-control {
+        padding-left: 45px;
+    }
+    .step-icon {
+        width: 35px;
+        height: 35px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        margin-right: 10px;
+    }
+    .info-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+    }
+    .info-icon i {
+        font-size: 24px;
+        color: white;
+    }
+    .support-card {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 12px;
+        margin-top: 20px;
+        text-align: center;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow validate-card animate-form">
+            <div class="card-header validate-header text-white">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-check-circle-fill me-3" style="font-size: 1.8rem;"></i>
+                    <div>
+                        <h3 class="mb-0">Member Validation</h3>
+                        <p class="mb-0 opacity-75">Verify your membership to continue</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- How it works section -->
+                <div class="how-it-works p-3 mb-4">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="info-icon">
+                            <i class="bi bi-question-circle"></i>
+                        </div>
+                        <strong class="fs-5">How it works:</strong>
+                    </div>
+                    <ol class="mb-0 ps-4">
+                        <li class="mb-2">
+                            <span class="step-icon">1</span>
+                            Enter your Member ID
+                        </li>
+                        <li class="mb-2">
+                            <span class="step-icon">2</span>
+                            System will verify your payment status
+                        </li>
+                        <li class="mb-2">
+                            <span class="step-icon">3</span>
+                            If payment is confirmed, you'll create your password
+                        </li>
+                        <li>
+                            <span class="step-icon">4</span>
+                            Then you can login and vote
+                        </li>
+                    </ol>
+                </div>
+                
+                <form method="POST" id="validateForm">
+                    <div class="mb-4">
+                        <label for="member_id" class="form-label">Member ID</label>
+                        <div class="input-icon">
+                            <i class="bi bi-person-vcard"></i>
+                            <input type="text" class="form-control" id="member_id" name="member_id" 
+                                   placeholder="Enter your member ID" required autofocus>
+                        </div>
+                        <small class="text-muted mt-2 d-block">
+                            <i class="bi bi-info-circle me-1"></i>Enter the Member ID provided to you
+                        </small>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-validate w-100 text-white">
+                        <i class="bi bi-check-circle me-2"></i>Validate Member ID
+                    </button>
+                </form>
+                
+                <!-- Support Section -->
+                <div class="support-card">
+                    <i class="bi bi-headset text-primary me-2"></i>
+                    <small class="text-muted">
+                        Need assistance? Contact 
+                        <a href="mailto:support@icanvoting.com" class="text-decoration-none">support@icanvoting.com</a>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Add loading state to form submission
+document.getElementById('validateForm').addEventListener('submit', function(e) {
+    const memberId = document.getElementById('member_id').value;
+    
+    if (!memberId || memberId.trim() === '') {
+        e.preventDefault();
+        alert('Please enter your Member ID');
+        return false;
+    }
+    
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Validating...';
+    submitBtn.disabled = true;
+    
+    // Note: The form will submit normally, this just shows loading state
+    // The actual validation happens on the server side
+});
+</script>
+{% endblock %}

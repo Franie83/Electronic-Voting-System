@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h3 class="mb-0">Edit User: {{ user.full_name }}</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" value="{{ user.full_name }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label">Email *</label>
+                            <input type="email" class="form-control" id="email" name="email" value="{{ user.email }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="member_id" class="form-label">Member ID</label>
+                            <input type="text" class="form-control" id="member_id" name="member_id" value="{{ user.member_id or '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="voter_id" class="form-label">Voter ID</label>
+                            <input type="text" class="form-control" id="voter_id" name="voter_id" value="{{ user.voter_id }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="national_id" class="form-label">National ID</label>
+                            <input type="text" class="form-control" id="national_id" name="national_id" value="{{ user.national_id }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="constituency" class="form-label">Constituency</label>
+                            <input type="text" class="form-control" id="constituency" name="constituency" value="{{ user.constituency }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="date_of_birth" class="form-label">Date of Birth</label>
+                            <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="{{ user.date_of_birth.strftime('%Y-%m-%d') if user.date_of_birth else '' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="payment_status" class="form-label">Payment Status</label>
+                            <select class="form-select" id="payment_status" name="payment_status">
+                                <option value="Pending" {% if user.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Paid" {% if user.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+                                <option value="Failed" {% if user.payment_status == 'Failed' %}selected{% endif %}>Failed</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="role" class="form-label">Role</label>
+                            <select class="form-select" id="role" name="role">
+                                <option value="voter" {% if user.role == 'voter' %}selected{% endif %}>Voter</option>
+                                <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {% if user.is_active %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active">
+                                    Active Account
+                                </label>
+                            </div>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="is_verified" name="is_verified" {% if user.is_verified %}checked{% endif %}>
+                                <label class="form-check-label" for="is_verified">
+                                    Verified Account
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    <h5>Password Reset Options</h5>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="reset_password" name="reset_password" value="on">
+                                <label class="form-check-label" for="reset_password">
+                                    Reset User Password
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-12 mb-3" id="password_fields" style="display:none;">
+                            <label for="new_password" class="form-label">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" placeholder="Enter new password (min 6 characters)">
+                            <small class="text-muted">User will need to use this password to login.</small>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <strong>Note:</strong> Changes will take effect immediately.
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a href="{{ url_for('user_mgmt.manage_users') }}" class="btn btn-secondary">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('reset_password').addEventListener('change', function() {
+    const passwordFields = document.getElementById('password_fields');
+    if (this.checked) {
+        passwordFields.style.display = 'block';
+    } else {
+        passwordFields.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

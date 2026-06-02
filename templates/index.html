@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -30%;
+        width: 80%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        transform: rotate(30deg);
+    }
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff, #f0f0f0);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    .feature-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        position: relative;
+        overflow: hidden;
+    }
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 35px rgba(102,126,234,0.2);
+    }
+    .feature-icon {
+        font-size: 3rem;
+        margin-bottom: 20px;
+        display: inline-block;
+        animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+        100% { transform: translateY(0px); }
+    }
+    .feature-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: #2c3e50;
+    }
+    .feature-desc {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    .btn-hero {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 50px;
+        padding: 12px 35px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .btn-hero:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(40,167,69,0.4);
+    }
+    .btn-outline-hero {
+        border: 2px solid white;
+        background: transparent;
+        border-radius: 50px;
+        padding: 12px 35px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        color: white;
+    }
+    .btn-outline-hero:hover {
+        background: white;
+        color: #667eea;
+        transform: translateY(-3px);
+    }
+    .stats-card {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border-radius: 20px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+    }
+    .stats-number {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: #667eea;
+    }
+    .stats-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-top: 5px;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-fade-up {
+        animation: fadeInUp 0.6s ease forwards;
+    }
+    .delay-1 { animation-delay: 0.1s; opacity: 0; }
+    .delay-2 { animation-delay: 0.2s; opacity: 0; }
+    .delay-3 { animation-delay: 0.3s; opacity: 0; }
+    .trust-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 50px;
+        font-size: 0.8rem;
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <!-- Hero Section -->
+        <div class="hero-section text-white p-5 mb-5 animate-fade-up">
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <div class="trust-badge">
+                        <i class="bi bi-shield-check me-1"></i> ICAN Certified Secure
+                    </div>
+                    <h1 class="hero-title mb-3">
+                        Electronic Voting System
+                    </h1>
+                    <p class="lead mb-4 opacity-90">
+                        Secure, Transparent, and Reliable Online Voting Platform powered by cutting-edge technology.
+                    </p>
+                    <div class="d-flex gap-3 flex-wrap">
+                        {% if not current_user.is_authenticated %}
+                            <a href="{{ url_for('auth.login') }}" class="btn btn-hero">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>Login to Vote
+                            </a>
+                            <a href="{{ url_for('user_mgmt.validate_member') }}" class="btn btn-outline-hero">
+                                <i class="bi bi-check-circle me-2"></i>Validate Member ID
+                            </a>
+                            <a href="{{ url_for('auth.register') }}" class="btn btn-outline-hero">
+                                <i class="bi bi-person-plus me-2"></i>Register
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('voting.dashboard') }}" class="btn btn-hero">
+                                <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-5 text-center d-none d-md-block">
+                    <i class="bi bi-check-circle-fill" style="font-size: 8rem; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="text-center mb-4">
+            <h2 class="display-6 fw-bold text-dark">Why Choose Our Platform?</h2>
+            <p class="text-muted">Experience the future of democratic voting</p>
+        </div>
+        
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="feature-card animate-fade-up delay-1">
+                    <div class="feature-icon">
+                        <i class="bi bi-shield-lock-fill" style="color: #667eea;"></i>
+                    </div>
+                    <h5 class="feature-title">Secure Voting</h5>
+                    <p class="feature-desc">End-to-end encryption with blockchain verification ensures your vote is safe and tamper-proof.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card animate-fade-up delay-2">
+                    <div class="feature-icon">
+                        <i class="bi bi-graph-up" style="color: #28a745;"></i>
+                    </div>
+                    <h5 class="feature-title">Real-time Results</h5>
+                    <p class="feature-desc">Watch votes come in live with interactive charts and instant result updates.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card animate-fade-up delay-3">
+                    <div class="feature-icon">
+                        <i class="bi bi-check-circle-fill" style="color: #fd7e14;"></i>
+                    </div>
+                    <h5 class="feature-title">Verifiable</h5>
+                    <p class="feature-desc">Blockchain-based audit trail provides complete transparency and verifiability.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics / Trust Indicators -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">100%</div>
+                    <div class="stats-label">Secure & Encrypted</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">24/7</div>
+                    <div class="stats-label">System Availability</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">Real-time</div>
+                    <div class="stats-label">Results Updates</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">Blockchain</div>
+                    <div class="stats-label">Powered Verification</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- How It Works Section -->
+        <div class="text-center mb-4">
+            <h2 class="display-6 fw-bold text-dark">How It Works</h2>
+            <p class="text-muted">Simple steps to cast your vote securely</p>
+        </div>
+        
+        <div class="row g-4 mb-5">
+            <div class="col-md-3 text-center">
+                <div class="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                    <span class="display-6 fw-bold text-primary">1</span>
+                </div>
+                <h6>Register</h6>
+                <small class="text-muted">Create your voter account</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                    <span class="display-6 fw-bold text-success">2</span>
+                </div>
+                <h6>Validate</h6>
+                <small class="text-muted">Verify your member ID</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="bg-warning bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                    <span class="display-6 fw-bold text-warning">3</span>
+                </div>
+                <h6>Vote</h6>
+                <small class="text-muted">Cast your confidential vote</small>
+            </div>
+            <div class="col-md-3 text-center">
+                <div class="bg-info bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                    <span class="display-6 fw-bold text-info">4</span>
+                </div>
+                <h6>Results</h6>
+                <small class="text-muted">View real-time results</small>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        {% if not current_user.is_authenticated %}
+        <div class="text-center bg-light rounded-4 p-5 mb-4">
+            <h3 class="mb-3">Ready to make your voice heard?</h3>
+            <p class="text-muted mb-4">Join thousands of voters who trust our platform for secure online voting.</p>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+                <i class="bi bi-person-plus me-2"></i>Register Now
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 2rem;
+        }
+        .hero-section {
+            text-align: center;
+        }
+        .feature-card {
+            margin-bottom: 20px;
+        }
+    }
+</style>
+{% endblock %}

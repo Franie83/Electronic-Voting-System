@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .upload-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .drop-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 15px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: #f8fafc;
+    }
+    .drop-zone:hover {
+        border-color: #667eea;
+        background: #f1f5f9;
+        transform: translateY(-2px);
+    }
+    .drop-zone.dragover {
+        border-color: #28a745;
+        background: #d4edda;
+    }
+    .file-input-wrapper {
+        position: relative;
+        overflow: hidden;
+        display: inline-block;
+    }
+    .file-input-wrapper input[type=file] {
+        position: absolute;
+        left: -9999px;
+    }
+    .file-info {
+        background: linear-gradient(135deg, #e9ecef, #dee2e6);
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 15px;
+        display: none;
+    }
+    .template-card {
+        border: none;
+        border-radius: 15px;
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        transition: all 0.3s ease;
+    }
+    .template-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .btn-download {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 25px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    .btn-download:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .btn-upload {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border: none;
+        border-radius: 25px;
+        padding: 12px 30px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    .btn-upload:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(102,126,234,0.3);
+    }
+    .sample-table {
+        font-size: 0.85rem;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .sample-table thead {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+    }
+    .code-block {
+        background: #2d3748;
+        color: #e2e8f0;
+        padding: 10px;
+        border-radius: 8px;
+        font-family: monospace;
+        font-size: 0.8rem;
+        overflow-x: auto;
+    }
+    .requirement-badge {
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #f8f9fa;
+        margin-bottom: 8px;
+        transition: all 0.2s ease;
+    }
+    .requirement-badge:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+    .requirement-badge code {
+        background: #e9ecef;
+        padding: 2px 6px;
+        border-radius: 5px;
+        color: #dc3545;
+        font-weight: 500;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-card {
+        animation: fadeInUp 0.5s ease;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow animate-card">
+            <div class="card-header upload-header text-white">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-cloud-upload-fill me-3" style="font-size: 2rem;"></i>
+                    <div>
+                        <h3 class="mb-0">Bulk User Upload</h3>
+                        <p class="mb-0 opacity-75">Import multiple users at once using CSV or Excel files</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Instructions Panel -->
+                <div class="alert alert-info mb-4" style="background: linear-gradient(135deg, #e3f2fd, #bbdefb); border: none;">
+                    <div class="d-flex">
+                        <i class="bi bi-info-circle-fill me-3" style="font-size: 1.5rem;"></i>
+                        <div>
+                            <h5 class="mb-2">How to upload users in bulk</h5>
+                            <ol class="mb-0">
+                                <li>Download the CSV template using the button below</li>
+                                <li>Fill in user data following the required format</li>
+                                <li>Save the file as CSV (.csv) or Excel (.xlsx)</li>
+                                <li>Upload the completed file using the drop zone or file picker</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Download Section -->
+                <div class="card template-card mb-4">
+                    <div class="card-body text-center">
+                        <i class="bi bi-file-spreadsheet" style="font-size: 3rem; color: #28a745;"></i>
+                        <h5 class="mt-2">CSV Template</h5>
+                        <p class="text-muted small">Download our template to ensure correct formatting</p>
+                        <a href="{{ url_for('user_mgmt.download_template') }}" class="btn btn-download">
+                            <i class="bi bi-download me-2"></i> Download CSV Template
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Upload Form -->
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Upload File</label>
+                        <div class="drop-zone" id="dropZone">
+                            <i class="bi bi-cloud-arrow-up" style="font-size: 3rem; color: #667eea;"></i>
+                            <p class="mt-2 mb-1">Drag & drop your file here or click to browse</p>
+                            <small class="text-muted">Supported formats: .csv, .xlsx, .xls</small>
+                            <input type="file" id="fileInput" name="file" accept=".csv,.xlsx,.xls" style="display: none;">
+                        </div>
+                        <div id="fileInfo" class="file-info">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="bi bi-file-earmark-excel-fill me-2" style="color: #28a745;"></i>
+                                    <strong id="fileName"></strong>
+                                    <span id="fileSize" class="text-muted ms-2"></span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="clearFile()">
+                                    <i class="bi bi-x"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-upload" id="submitBtn" disabled>
+                            <i class="bi bi-check-circle me-2"></i> Upload & Process
+                        </button>
+                        <a href="{{ url_for('user_mgmt.manage_users') }}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle me-2"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+
+                <!-- Sample Data Preview -->
+                <div class="mt-5">
+                    <h5 class="mb-3">
+                        <i class="bi bi-table me-2"></i>Sample Data Format
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm sample-table">
+                            <thead>
+                                <tr>
+                                    <th>email</th>
+                                    <th>full_name</th>
+                                    <th>member_id</th>
+                                    <th>national_id</th>
+                                    <th>constituency</th>
+                                    <th>voter_id</th>
+                                    <th>date_of_birth</th>
+                                    <th>payment_status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="text-primary">john.doe@example.com</span></td>
+                                    <td>John Doe</td>
+                                    <td>MEMBER001</td>
+                                    <td>NAT123456789</td>
+                                    <td>North Constituency</td>
+                                    <td>VOTER001</td>
+                                    <td>1990-01-15</td>
+                                    <td><span class="badge bg-warning">Pending</span></td>
+                                </tr>
+                                <tr>
+                                    <td><span class="text-primary">jane.smith@example.com</span></td>
+                                    <td>Jane Smith</td>
+                                    <td>MEMBER002</td>
+                                    <td>NAT987654321</td>
+                                    <td>South Constituency</td>
+                                    <td>VOTER002</td>
+                                    <td>1985-05-20</td>
+                                    <td><span class="badge bg-success">Paid</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Requirements Section -->
+                <div class="mt-4">
+                    <h5 class="mb-3">
+                        <i class="bi bi-list-check me-2"></i>Column Requirements
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="requirement-badge">
+                                <code>email</code> - <span class="text-muted">User's email address (must be unique)</span>
+                            </div>
+                            <div class="requirement-badge">
+                                <code>full_name</code> - <span class="text-muted">Full name of the user</span>
+                            </div>
+                            <div class="requirement-badge">
+                                <code>member_id</code> - <span class="text-muted">Unique member identification number</span>
+                            </div>
+                            <div class="requirement-badge">
+                                <code>national_id</code> - <span class="text-muted">National ID number (must be unique)</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="requirement-badge">
+                                <code>constituency</code> - <span class="text-muted">Voting constituency</span>
+                            </div>
+                            <div class="requirement-badge">
+                                <code>voter_id</code> - <span class="text-muted">Voter identification number (unique)</span>
+                            </div>
+                            <div class="requirement-badge">
+                                <code>date_of_birth</code> - <span class="text-muted">Date of birth (YYYY-MM-DD format)</span>
+                            </div>
+                            <div class="requirement-badge">
+                                <code>payment_status</code> - <span class="text-muted">Paid, Pending, or Failed</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div class="alert alert-secondary mt-4">
+                    <i class="bi bi-lightbulb me-2"></i>
+                    <strong>Pro Tips:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>Make sure all required columns are included in your file</li>
+                        <li>Remove any extra spaces from email and ID fields</li>
+                        <li>Date must be in <strong>YYYY-MM-DD</strong> format (e.g., 1990-01-15)</li>
+                        <li>Maximum file size: 10MB</li>
+                        <li>Users will receive a temporary password and need to validate their member ID</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Drag and drop functionality
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileName = document.getElementById('fileName');
+    const fileSizeSpan = document.getElementById('fileSize');
+    const submitBtn = document.getElementById('submitBtn');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            handleFile(files[0]);
+        }
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length) {
+            handleFile(e.target.files[0]);
+        }
+    });
+    
+    function handleFile(file) {
+        const validTypes = ['.csv', '.xlsx', '.xls'];
+        const fileNameLower = file.name.toLowerCase();
+        const isValid = validTypes.some(ext => fileNameLower.endsWith(ext));
+        
+        if (!isValid) {
+            alert('Please upload a valid CSV or Excel file (.csv, .xlsx, .xls)');
+            return;
+        }
+        
+        // Check file size (10MB max)
+        if (file.size > 10 * 1024 * 1024) {
+            alert('File size must be less than 10MB');
+            return;
+        }
+        
+        fileName.textContent = file.name;
+        fileSizeSpan.textContent = `(${(file.size / 1024).toFixed(1)} KB)`;
+        fileInfo.style.display = 'block';
+        submitBtn.disabled = false;
+    }
+    
+    function clearFile() {
+        fileInput.value = '';
+        fileInfo.style.display = 'none';
+        submitBtn.disabled = true;
+    }
+    
+    // Form validation
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+        if (!fileInput.files.length) {
+            e.preventDefault();
+            alert('Please select a file to upload');
+        } else {
+            const submitBtn = document.querySelector('#uploadForm button[type="submit"]');
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Uploading...';
+            submitBtn.disabled = true;
+        }
+    });
+</script>
+{% endblock %}

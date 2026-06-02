@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .form-header {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        border: none;
+    }
+    .form-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: transform 0.3s ease;
+    }
+    .form-card:hover {
+        transform: translateY(-5px);
+    }
+    .form-control, .form-select {
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        transition: all 0.3s ease;
+        padding: 12px 15px;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #f59e0b;
+        box-shadow: 0 0 0 0.2rem rgba(245,158,11,0.25);
+        outline: none;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 8px;
+    }
+    .required-field::after {
+        content: '*';
+        color: #dc3545;
+        margin-left: 4px;
+    }
+    .btn-save {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        border: none;
+        border-radius: 10px;
+        padding: 12px 30px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(245,158,11,0.3);
+    }
+    .btn-cancel {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        border: none;
+        border-radius: 10px;
+        padding: 12px 30px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-cancel:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108,117,125,0.3);
+    }
+    .info-box {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border-radius: 15px;
+        padding: 15px;
+        margin: 20px 0;
+    }
+    .status-badge {
+        display: inline-block;
+        padding: 6px 15px;
+        border-radius: 25px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    .status-active {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+    }
+    .status-inactive {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        color: white;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-form {
+        animation: fadeInUp 0.5s ease;
+    }
+    .date-hint {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    .date-hint i {
+        margin-right: 5px;
+    }
+    .readonly-info {
+        background: #e9ecef;
+        border-radius: 10px;
+        padding: 10px 15px;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+    }
+    .readonly-info i {
+        color: #f59e0b;
+        margin-right: 8px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow form-card animate-form">
+            <div class="card-header form-header text-white">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-pencil-square me-3" style="font-size: 1.8rem;"></i>
+                    <div>
+                        <h3 class="mb-0">Edit Election</h3>
+                        <p class="mb-0 opacity-75">Update election details and settings</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Election Info Readonly -->
+                <div class="readonly-info">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Election ID:</strong> {{ election.id }} &nbsp;|&nbsp;
+                    <strong>Created:</strong> {{ election.created_at.strftime('%Y-%m-%d %H:%M') if election.created_at else 'N/A' }}
+                    <span class="float-end">
+                        <span class="status-badge {{ 'status-active' if election.is_active else 'status-inactive' }}">
+                            {{ '🟢 ACTIVE' if election.is_active else '🔴 INACTIVE' }}
+                        </span>
+                    </span>
+                </div>
+                
+                <form method="POST" id="editElectionForm">
+                    <!-- Election Title -->
+                    <div class="mb-4">
+                        <label for="title" class="form-label required-field">Election Title</label>
+                        <input type="text" class="form-control" id="title" name="title" 
+                               value="{{ election.title }}" required>
+                        <small class="text-muted">Choose a clear and descriptive title for the election</small>
+                    </div>
+                    
+                    <!-- Description -->
+                    <div class="mb-4">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" 
+                                  rows="3">{{ election.description or '' }}</textarea>
+                        <small class="text-muted">Provide additional context about the election</small>
+                    </div>
+                    
+                    <!-- Election Type -->
+                    <div class="mb-4">
+                        <label for="election_type" class="form-label required-field">Election Type</label>
+                        <select class="form-select" id="election_type" name="election_type" required>
+                            <option value="general" {% if election.election_type == 'general' %}selected{% endif %}>🗳️ General Election</option>
+                            <option value="primary" {% if election.election_type == 'primary' %}selected{% endif %}>📋 Primary Election</option>
+                            <option value="local" {% if election.election_type == 'local' %}selected{% endif %}>🏛️ Local Election</option>
+                            <option value="referendum" {% if election.election_type == 'referendum' %}selected{% endif %}>❓ Referendum</option>
+                        </select>
+                    </div>
+                    
+                    <!-- Date and Time -->
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label for="start_date" class="form-label required-field">Start Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="start_date" name="start_date" 
+                                   value="{{ election.start_date.strftime('%Y-%m-%dT%H:%M') }}" required>
+                            <div class="date-hint">
+                                <i class="bi bi-clock"></i> When voting begins
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <label for="end_date" class="form-label required-field">End Date & Time</label>
+                            <input type="datetime-local" class="form-control" id="end_date" name="end_date" 
+                                   value="{{ election.end_date.strftime('%Y-%m-%dT%H:%M') }}" required>
+                            <div class="date-hint">
+                                <i class="bi bi-calendar-x"></i> When voting ends
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Active Status Toggle -->
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
+                                   role="switch" {% if election.is_active %}checked{% endif %}
+                                   style="width: 3rem; height: 1.5rem; cursor: pointer;">
+                            <label class="form-check-label ms-2" for="is_active">
+                                <strong>Active Election</strong>
+                                <span class="text-muted d-block small">When active, voters can see and participate in this election</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Warning Info Box -->
+                    <div class="info-box">
+                        <div class="d-flex">
+                            <i class="bi bi-exclamation-triangle-fill me-3" style="font-size: 1.5rem; color: #d97706;"></i>
+                            <div>
+                                <strong>Important Notes:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li>Changing the end date after voting has started may affect results</li>
+                                    <li>Deactivating an election will prevent new votes from being cast</li>
+                                    <li>Active elections are visible to all voters on their dashboard</li>
+                                    <li>Make sure to add positions and candidates before activating</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-save">
+                            <i class="bi bi-check-lg me-2"></i> Save Changes
+                        </button>
+                        <a href="{{ url_for('election.manage_elections') }}" class="btn btn-cancel">
+                            <i class="bi bi-x-lg me-2"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Set minimum dates based on current election dates
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    
+    // Validate that end date is after start date
+    function validateDates() {
+        const startDate = new Date(startDateInput.value);
+        const endDate = new Date(endDateInput.value);
+        
+        if (startDate && endDate && endDate <= startDate) {
+            endDateInput.setCustomValidity('End date must be after start date');
+            return false;
+        } else {
+            endDateInput.setCustomValidity('');
+            return true;
+        }
+    }
+    
+    startDateInput.addEventListener('change', () => {
+        if (startDateInput.value) {
+            endDateInput.min = startDateInput.value;
+            validateDates();
+        }
+    });
+    
+    endDateInput.addEventListener('change', validateDates);
+    
+    // Warn if changing end date to be earlier than original
+    const originalEndDate = new Date("{{ election.end_date.isoformat() }}");
+    
+    endDateInput.addEventListener('change', function() {
+        const newEndDate = new Date(this.value);
+        if (newEndDate < originalEndDate) {
+            if (!confirm('Warning: You are shortening the election period. Votes cast after the new end date will be invalid. Are you sure?')) {
+                this.value = originalEndDate.toISOString().slice(0, 16);
+            }
+        }
+        validateDates();
+    });
+    
+    // Form submission with loading state
+    document.getElementById('editElectionForm').addEventListener('submit', function(e) {
+        if (!validateDates()) {
+            e.preventDefault();
+            alert('End date must be after start date');
+            return;
+        }
+        
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Saving Changes...';
+        submitBtn.disabled = true;
+    });
+</script>
+{% endblock %}

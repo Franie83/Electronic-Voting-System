@@ -1,0 +1,478 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .candidates-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .position-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .position-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .position-header {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+    }
+    .candidate-table {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .candidate-table thead {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    }
+    .candidate-img {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    .candidate-img:hover {
+        transform: scale(1.1);
+    }
+    .badge-party {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .badge-independent {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .btn-edit {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+        color: #000;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,193,7,0.3);
+    }
+    .btn-delete {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        border: none;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220,53,69,0.3);
+    }
+    .modal-header-success {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+    }
+    .modal-header-warning {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+    }
+    .btn-add {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 12px;
+        padding: 8px 20px;
+        transition: all 0.3s ease;
+    }
+    .btn-add:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-card {
+        animation: fadeInUp 0.5s ease;
+    }
+    .user-select {
+        border-radius: 12px;
+        border: 1px solid #e0e0e0;
+        padding: 12px;
+        transition: all 0.3s ease;
+    }
+    .user-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+    }
+    .photo-preview {
+        border-radius: 15px;
+        overflow: hidden;
+        background: #f8f9fa;
+        padding: 15px;
+        text-align: center;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 50px;
+        background: #f8f9fa;
+        border-radius: 20px;
+    }
+</style>
+
+<div class="card shadow">
+    <div class="card-header candidates-header text-white d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-people-fill me-2" style="font-size: 1.5rem;"></i>
+            <h3 class="mb-0 d-inline-block">Manage Candidates: {{ election.title }}</h3>
+        </div>
+        <a href="{{ url_for('election.manage_positions', election_id=election.id) }}" class="btn btn-light btn-sm rounded-pill">
+            <i class="bi bi-arrow-left me-1"></i> Back to Positions
+        </a>
+    </div>
+    <div class="card-body">
+        {% for position in positions %}
+        <div class="card position-card mb-4 animate-card">
+            <div class="card-header position-header text-white d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0">
+                        <i class="bi bi-trophy me-2"></i>{{ position.title }}
+                    </h4>
+                    {% if position.description %}
+                    <small class="opacity-75">{{ position.description }}</small>
+                    {% endif %}
+                </div>
+                <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                    <i class="bi bi-check-circle me-1"></i> Max Votes: {{ position.max_votes }}
+                </span>
+            </div>
+            <div class="card-body">
+                <!-- Add Candidate Button -->
+                <button type="button" class="btn btn-add text-white mb-3" data-bs-toggle="modal" data-bs-target="#addCandidateModal{{ position.id }}">
+                    <i class="bi bi-plus-circle me-2"></i>Add Candidate for {{ position.title }}
+                </button>
+                
+                <!-- Candidates Table -->
+                <div class="table-responsive">
+                    <table class="table table-hover candidate-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Photo</th>
+                                <th>Name</th>
+                                <th>Party</th>
+                                <th>Biography</th>
+                                <th>Manifesto</th>
+                                <th>Status</th>
+                                <th style="width: 120px;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for candidate in candidates_by_position[position] %}
+                            <tr id="candidate-row-{{ candidate.id }}">
+                                <td class="text-center">
+                                    {% if candidate.photo_url %}
+                                    <img src="{{ candidate.photo_url }}" class="candidate-img" 
+                                         onerror="this.src='https://via.placeholder.com/50?text=No+Image'">
+                                    {% else %}
+                                    <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #e9ecef, #dee2e6); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+                                        <i class="bi bi-person" style="font-size: 24px; color: #6c757d;"></i>
+                                    </div>
+                                    {% endif %}
+                                 </td>
+                                 <td>
+                                    <strong class="text-dark">{{ candidate.name }}</strong>
+                                 </td>
+                                 <td>
+                                    {% if candidate.party %}
+                                    <span class="badge-party text-white">{{ candidate.party }}</span>
+                                    {% else %}
+                                    <span class="badge-independent text-white">Independent</span>
+                                    {% endif %}
+                                 </td>
+                                 <td>
+                                    {% if candidate.biography %}
+                                    <small class="text-muted">{{ candidate.biography[:60] }}{% if candidate.biography|length > 60 %}...{% endif %}</small>
+                                    {% else %}
+                                    <small class="text-muted">No biography</small>
+                                    {% endif %}
+                                 </td>
+                                 <td>
+                                    {% if candidate.manifesto_url %}
+                                    <a href="{{ candidate.manifesto_url }}" target="_blank" class="btn btn-sm btn-outline-info rounded-pill">
+                                        <i class="bi bi-file-text"></i> View
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                 </td>
+                                 <td>
+                                    {% if candidate.is_active %}
+                                    <span class="badge bg-success rounded-pill">Active</span>
+                                    {% else %}
+                                    <span class="badge bg-danger rounded-pill">Inactive</span>
+                                    {% endif %}
+                                 </td>
+                                 <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editCandidateModal{{ candidate.id }}">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </button>
+                                        {% if current_user.is_super_admin() %}
+                                        <button type="button" class="btn btn-delete" onclick="deleteCandidate({{ candidate.id }})">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                 </td>
+                             </tr>
+                            
+                            <!-- Edit Candidate Modal -->
+                            <div class="modal fade" id="editCandidateModal{{ candidate.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header modal-header-warning text-white">
+                                            <h5 class="modal-title">
+                                                <i class="bi bi-pencil-square me-2"></i>Edit Candidate: {{ candidate.name }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('election.edit_candidate', candidate_id=candidate.id) }}" enctype="multipart/form-data">
+                                            <div class="modal-body">
+                                                <div class="row">
+                                                    <div class="col-md-8">
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Candidate Name</label>
+                                                            <input type="text" class="form-control" name="name" value="{{ candidate.name }}" readonly>
+                                                            <small class="text-muted">Name is linked to user account</small>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Political Party</label>
+                                                            <input type="text" class="form-control" name="party" value="{{ candidate.party or '' }}">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Biography</label>
+                                                            <textarea class="form-control" name="biography" rows="3">{{ candidate.biography or '' }}</textarea>
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Manifesto URL</label>
+                                                            <input type="url" class="form-control" name="manifesto_url" value="{{ candidate.manifesto_url or '' }}">
+                                                        </div>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">Update Photo</label>
+                                                            <input type="file" class="form-control" name="photo" accept="image/*">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="photo-preview">
+                                                            {% if candidate.photo_url %}
+                                                            <img src="{{ candidate.photo_url }}" style="width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px;">
+                                                            {% else %}
+                                                            <i class="bi bi-person" style="font-size: 64px; color: #6c757d;"></i>
+                                                            <p class="text-muted mt-2">No photo</p>
+                                                            {% endif %}
+                                                        </div>
+                                                        <div class="form-check mt-3 text-center">
+                                                            <input class="form-check-input" type="checkbox" name="is_active" value="on" {% if candidate.is_active %}checked{% endif %}>
+                                                            <label class="form-check-label">Active Candidate</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary rounded-pill">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            {% if not candidates_by_position[position] %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-5">
+                                    <i class="bi bi-people" style="font-size: 48px; color: #dee2e6;"></i>
+                                    <p class="mt-2">No candidates added yet for {{ position.title }}</p>
+                                    <small>Click "Add Candidate" to get started</small>
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </tr>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Add Candidate Modal -->
+        <div class="modal fade" id="addCandidateModal{{ position.id }}" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header modal-header-success text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-person-plus me-2"></i>Add Candidate for {{ position.title }}
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form method="POST" action="{{ url_for('election.add_candidate') }}" enctype="multipart/form-data" onsubmit="return validateForm({{ position.id }})">
+                        <div class="modal-body">
+                            <input type="hidden" name="position_id" value="{{ position.id }}">
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-person me-1"></i>Select User *
+                                </label>
+                                <select class="form-select user-select" id="userSelect{{ position.id }}" name="user_id" required onchange="onUserSelect({{ position.id }})">
+                                    <option value="">-- Select a user --</option>
+                                    {% for user in all_users %}
+                                    <option value="{{ user.id }}" data-name="{{ user.full_name }}">
+                                        {{ user.full_name }} ({{ user.email }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <input type="hidden" id="candidateName{{ position.id }}" name="name">
+                            
+                            <div id="selectedUserInfo{{ position.id }}" class="alert alert-success mt-2" style="display: none;">
+                                <i class="bi bi-check-circle me-2"></i>
+                                <strong>Selected:</strong> <span id="selectedUserName{{ position.id }}"></span>
+                            </div>
+                            
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Political Party</label>
+                                        <input type="text" class="form-control" name="party" placeholder="Leave blank for independent">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Status</label>
+                                        <select class="form-select" name="is_active">
+                                            <option value="true">✅ Active</option>
+                                            <option value="false">⭕ Inactive</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Biography</label>
+                                        <textarea class="form-control" name="biography" rows="3" placeholder="Candidate's background, achievements, and qualifications..."></textarea>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Manifesto URL</label>
+                                        <input type="url" class="form-control" name="manifesto_url" placeholder="https://example.com/manifesto">
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Photo</label>
+                                        <input type="file" class="form-control" name="photo" accept="image/*">
+                                        <small class="text-muted">Upload a photo for the candidate (JPG, PNG, GIF)</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary rounded-pill" id="submitBtn{{ position.id }}">Add Candidate</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        
+        {% if not positions %}
+        <div class="empty-state">
+            <i class="bi bi-exclamation-triangle" style="font-size: 48px; color: #ffc107;"></i>
+            <h4 class="mt-3">No Positions Found</h4>
+            <p class="text-muted">Please add positions to this election first before adding candidates.</p>
+            <a href="{{ url_for('election.manage_positions', election_id=election.id) }}" class="btn btn-primary rounded-pill">
+                <i class="bi bi-plus-circle me-2"></i>Add Positions
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function onUserSelect(positionId) {
+    const select = document.getElementById('userSelect' + positionId);
+    const selectedOption = select.options[select.selectedIndex];
+    
+    if (select.value) {
+        const userName = selectedOption.getAttribute('data-name');
+        document.getElementById('candidateName' + positionId).value = userName;
+        document.getElementById('selectedUserName' + positionId).innerHTML = userName;
+        document.getElementById('selectedUserInfo' + positionId).style.display = 'block';
+        document.getElementById('submitBtn' + positionId).disabled = false;
+    } else {
+        document.getElementById('candidateName' + positionId).value = '';
+        document.getElementById('selectedUserInfo' + positionId).style.display = 'none';
+        document.getElementById('submitBtn' + positionId).disabled = true;
+    }
+}
+
+function validateForm(positionId) {
+    const userId = document.getElementById('userSelect' + positionId).value;
+    if (!userId) {
+        alert('Please select a user from the dropdown');
+        return false;
+    }
+    return true;
+}
+
+// DELETE CANDIDATE FUNCTION
+function deleteCandidate(candidateId) {
+    if (confirm('⚠️ WARNING: This will permanently delete this candidate. This action cannot be undone. Are you sure?')) {
+        fetch('/election/delete-candidate/' + candidateId, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(function(response) {
+            if (response.redirected) {
+                window.location.href = response.url;
+            } else if (response.ok) {
+                location.reload();
+            } else {
+                alert('Error deleting candidate');
+            }
+        })
+        .catch(function(error) {
+            console.error('Error:', error);
+            alert('Error deleting candidate: ' + error);
+        });
+    }
+}
+
+// Reset modals when opened
+document.addEventListener('DOMContentLoaded', function() {
+    {% for position in positions %}
+    var addModal = document.getElementById('addCandidateModal' + {{ position.id }});
+    if (addModal) {
+        addModal.addEventListener('show.bs.modal', function() {
+            document.getElementById('userSelect' + {{ position.id }}).value = '';
+            document.getElementById('selectedUserInfo' + {{ position.id }}).style.display = 'none';
+            document.getElementById('candidateName' + {{ position.id }}).value = '';
+            document.getElementById('submitBtn' + {{ position.id }}).disabled = true;
+        });
+    }
+    {% endfor %}
+});
+</script>
+{% endblock %}

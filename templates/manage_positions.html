@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .positions-header {
+        background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+        border: none;
+    }
+    .position-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .position-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .add-position-card {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .btn-add-position {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 25px;
+        transition: all 0.3s ease;
+    }
+    .btn-add-position:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .btn-edit {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+        color: #000;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,193,7,0.3);
+    }
+    .btn-candidates {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border: none;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-candidates:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102,126,234,0.3);
+    }
+    .btn-delete {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        border: none;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220,53,69,0.3);
+    }
+    .modal-header-warning {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border-radius: 20px;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-table {
+        animation: fadeInUp 0.5s ease;
+    }
+    .form-control, .form-select {
+        border-radius: 12px;
+        border: 1px solid #e0e0e0;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #17a2b8;
+        box-shadow: 0 0 0 0.2rem rgba(23,162,184,0.25);
+        outline: none;
+    }
+    .positions-table {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .positions-table thead {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    }
+    .priority-badge {
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        color: #1976d2;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        display: inline-block;
+    }
+    .max-votes-badge {
+        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+        color: #2e7d32;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        display: inline-block;
+    }
+</style>
+
+<div class="card shadow position-card animate-table">
+    <div class="card-header positions-header text-white d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-grid-3x3-gap-fill me-2" style="font-size: 1.5rem;"></i>
+            <h3 class="mb-0 d-inline-block">Manage Positions: {{ election.title }}</h3>
+        </div>
+        <a href="{{ url_for('election.manage_elections') }}" class="btn btn-light btn-sm rounded-pill">
+            <i class="bi bi-arrow-left me-1"></i> Back to Elections
+        </a>
+    </div>
+    <div class="card-body">
+        <!-- Add Position Form -->
+        <div class="card add-position-card mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-plus-circle me-2"></i>Add New Position
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('election.add_position', election_id=election.id) }}">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <input type="text" class="form-control" name="title" placeholder="Position Title (e.g., President)" required>
+                        </div>
+                        <div class="col-md-5">
+                            <input type="text" class="form-control" name="description" placeholder="Description (optional)">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-add-position text-white w-100">
+                                <i class="bi bi-plus-lg me-1"></i> Add
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Positions List -->
+        <div class="table-responsive">
+            <table class="table table-hover positions-table">
+                <thead>
+                    <tr>
+                        <th style="width: 5%">#</th>
+                        <th style="width: 25%">Position Title</th>
+                        <th style="width: 30%">Description</th>
+                        <th style="width: 10%">Max Votes</th>
+                        <th style="width: 10%">Priority</th>
+                        <th style="width: 20%">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for position in positions %}
+                    <tr style="transition: all 0.3s ease;">
+                        <td class="fw-bold text-info">{{ loop.index }}</td>
+                        <td>
+                            <strong class="text-dark">{{ position.title }}</strong>
+                        </td>
+                        <td>{{ position.description or 'N/A' }}</td>
+                        <td>
+                            <span class="max-votes-badge">
+                                <i class="bi bi-check-circle me-1"></i>{{ position.max_votes }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="priority-badge">
+                                <i class="bi bi-sort-numeric-down me-1"></i>{{ position.priority }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editPositionModal{{ position.id }}">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </button>
+                                <a href="{{ url_for('election.manage_candidates', election_id=election.id) }}" class="btn btn-candidates text-white">
+                                    <i class="bi bi-people"></i> Candidates
+                                </a>
+                                {% if current_user.is_super_admin() %}
+                                <a href="{{ url_for('election.delete_position', position_id=position.id) }}" class="btn btn-delete text-white" onclick="return confirm('⚠️ WARNING: Delete this position? All candidates in this position will also be deleted. This action cannot be undone.')">
+                                    <i class="bi bi-trash"></i> Delete
+                                </a>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Edit Position Modal -->
+                            <div class="modal fade" id="editPositionModal{{ position.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header modal-header-warning text-white">
+                                            <h5 class="modal-title">
+                                                <i class="bi bi-pencil-square me-2"></i>Edit Position: {{ position.title }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('election.edit_position', position_id=position.id) }}">
+                                            <div class="modal-body">
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Position Title</label>
+                                                    <input type="text" class="form-control" name="title" value="{{ position.title }}" required>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Description</label>
+                                                    <textarea class="form-control" name="description" rows="2">{{ position.description or '' }}</textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Max Votes per Voter</label>
+                                                    <input type="number" class="form-control" name="max_votes" value="{{ position.max_votes }}">
+                                                    <small class="text-muted">How many votes each voter can cast for this position</small>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Priority (lower = higher on ballot)</label>
+                                                    <input type="number" class="form-control" name="priority" value="{{ position.priority }}">
+                                                    <small class="text-muted">Positions with lower priority appear first on the ballot</small>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary rounded-pill">Save Changes</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if not positions %}
+        <div class="empty-state">
+            <i class="bi bi-grid-3x3-gap-fill" style="font-size: 64px; color: #dee2e6;"></i>
+            <h4 class="mt-3 text-muted">No Positions Yet</h4>
+            <p class="text-muted">Add your first position using the form above.</p>
+            <div class="mt-3">
+                <i class="bi bi-lightbulb text-warning"></i>
+                <small class="text-muted">Example: President, Vice President, Senator, Governor</small>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Add hover effect on table rows
+document.querySelectorAll('.positions-table tbody tr').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+        row.style.backgroundColor = 'rgba(23,162,184,0.05)';
+    });
+    row.addEventListener('mouseleave', () => {
+        row.style.backgroundColor = '';
+    });
+});
+
+// Form validation for add position
+document.querySelector('form[action*="add-position"]').addEventListener('submit', function(e) {
+    const titleInput = this.querySelector('input[name="title"]');
+    if (titleInput && !titleInput.value.trim()) {
+        e.preventDefault();
+        alert('Please enter a position title');
+        return false;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .elections-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .election-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .election-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .btn-create {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 25px;
+        padding: 8px 20px;
+        transition: all 0.3s ease;
+    }
+    .btn-create:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .btn-check-status {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+        border-radius: 25px;
+        padding: 8px 20px;
+        transition: all 0.3s ease;
+    }
+    .btn-check-status:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(23,162,184,0.3);
+    }
+    .btn-edit {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+        color: #000;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-edit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,193,7,0.3);
+    }
+    .btn-positions {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-positions:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(23,162,184,0.3);
+    }
+    .btn-toggle {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        border: none;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-toggle:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108,117,125,0.3);
+    }
+    .btn-delete {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        border: none;
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+    .btn-delete:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220,53,69,0.3);
+    }
+    .status-active {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        display: inline-block;
+    }
+    .status-inactive {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        display: inline-block;
+    }
+    .election-table {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .election-table thead {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+        border-radius: 20px;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-table {
+        animation: fadeInUp 0.5s ease;
+    }
+    .badge-type {
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        color: #1976d2;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+</style>
+
+<div class="card shadow election-card animate-table">
+    <div class="card-header elections-header text-white d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-calendar-check-fill me-2" style="font-size: 1.5rem;"></i>
+            <h3 class="mb-0 d-inline-block">Manage Elections</h3>
+        </div>
+        <div>
+            <a href="{{ url_for('election.create_election') }}" class="btn btn-create text-white me-2">
+                <i class="bi bi-plus-circle me-1"></i> Create Election
+            </a>
+            <a href="{{ url_for('election.check_status') }}" class="btn btn-check-status text-white">
+                <i class="bi bi-arrow-repeat me-1"></i> Check Status
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if elections %}
+        <div class="table-responsive">
+            <table class="table table-hover election-table mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 5%">ID</th>
+                        <th style="width: 25%">Title</th>
+                        <th style="width: 10%">Type</th>
+                        <th style="width: 15%">Start Date</th>
+                        <th style="width: 15%">End Date</th>
+                        <th style="width: 10%">Status</th>
+                        <th style="width: 20%">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for election in elections %}
+                    <tr id="election-{{ election.id }}" style="transition: all 0.3s ease;">
+                        <td class="fw-bold text-primary">{{ election.id }}</td>
+                        <td>
+                            <strong class="text-dark">{{ election.title }}</strong><br>
+                            <small class="text-muted">{{ election.description[:60] ~ '...' if election.description and election.description|length > 60 else election.description or 'No description' }}</small>
+                        </td>
+                        <td>
+                            <span class="badge-type">
+                                <i class="bi bi-calendar me-1"></i>{{ election.election_type|title }}
+                            </span>
+                        </td>
+                        <td>
+                            <i class="bi bi-calendar3 me-1 text-muted"></i>
+                            {{ election.start_date.strftime('%Y-%m-%d %H:%M') if election.start_date else 'Not set' }}
+                        </td>
+                        <td>
+                            <i class="bi bi-calendar-x me-1 text-muted"></i>
+                            {{ election.end_date.strftime('%Y-%m-%d %H:%M') if election.end_date else 'Not set' }}
+                        </td>
+                        <td>
+                            {% if election.is_active %}
+                                <span class="status-active text-white">
+                                    <i class="bi bi-play-circle me-1"></i> Active
+                                </span>
+                            {% else %}
+                                <span class="status-inactive text-white">
+                                    <i class="bi bi-stop-circle me-1"></i> Inactive
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{{ url_for('election.edit_election', election_id=election.id) }}" class="btn btn-edit" title="Edit Election">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                                <a href="{{ url_for('election.manage_positions', election_id=election.id) }}" class="btn btn-positions text-white" title="Manage Positions and Candidates">
+                                    <i class="bi bi-grid-3x3-gap-fill"></i> Positions
+                                </a>
+                                <a href="{{ url_for('election.toggle_status', election_id=election.id) }}" class="btn btn-toggle text-white" title="Activate/Deactivate">
+                                    {% if election.is_active %}
+                                        <i class="bi bi-pause-circle"></i> Deactivate
+                                    {% else %}
+                                        <i class="bi bi-play-circle"></i> Activate
+                                    {% endif %}
+                                </a>
+                                {% if current_user.is_super_admin() %}
+                                <a href="{{ url_for('election.delete_election', election_id=election.id) }}" class="btn btn-delete text-white" title="Delete Election" onclick="return confirm('⚠️ WARNING: This will delete the election, all positions, and all candidates. This action cannot be undone. Are you sure?')">
+                                    <i class="bi bi-trash"></i> Delete
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-calendar-x" style="font-size: 64px; color: #dee2e6;"></i>
+            <h4 class="mt-3 text-muted">No Elections Yet</h4>
+            <p class="text-muted">Click the "Create Election" button to get started.</p>
+            <a href="{{ url_for('election.create_election') }}" class="btn btn-create text-white">
+                <i class="bi bi-plus-circle me-2"></i>Create Your First Election
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Auto-refresh the page every 60 seconds (optional)
+let autoRefresh = true;
+let refreshInterval;
+
+function startAutoRefresh() {
+    if (autoRefresh) {
+        refreshInterval = setInterval(function() {
+            location.reload();
+        }, 60000);
+    }
+}
+
+function stopAutoRefresh() {
+    if (refreshInterval) {
+        clearInterval(refreshInterval);
+    }
+}
+
+// Add manual refresh button
+const addManualRefresh = () => {
+    const header = document.querySelector('.elections-header');
+    if (header) {
+        const refreshBtn = document.createElement('button');
+        refreshBtn.className = 'btn btn-light btn-sm rounded-pill ms-2';
+        refreshBtn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Refresh';
+        refreshBtn.onclick = () => location.reload();
+        header.querySelector('div:last-child').appendChild(refreshBtn);
+    }
+};
+
+// Start auto-refresh
+// startAutoRefresh();
+
+// Optional: Add hover effect on table rows
+document.querySelectorAll('#election-table tbody tr').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+        row.style.backgroundColor = 'rgba(102,126,234,0.05)';
+    });
+    row.addEventListener('mouseleave', () => {
+        row.style.backgroundColor = '';
+    });
+});
+
+// Add manual refresh button
+addManualRefresh();
+</script>
+{% endblock %}

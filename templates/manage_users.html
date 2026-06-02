@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .users-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .users-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .users-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .btn-add-user {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 25px;
+        transition: all 0.3s ease;
+    }
+    .btn-add-user:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .btn-bulk-upload {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+        border-radius: 25px;
+        transition: all 0.3s ease;
+    }
+    .btn-bulk-upload:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(23,162,184,0.3);
+    }
+    .btn-edit-user {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+        color: #000;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    .btn-edit-user:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,193,7,0.3);
+    }
+    .btn-reset-pwd {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    .btn-reset-pwd:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(23,162,184,0.3);
+    }
+    .btn-toggle-status {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        border: none;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    .btn-toggle-status:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108,117,125,0.3);
+    }
+    .btn-delete-user {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        border: none;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+    .btn-delete-user:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(220,53,69,0.3);
+    }
+    .badge-role-super {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .badge-role-admin {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        color: #000;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .badge-role-voter {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+    }
+    .badge-verified {
+        background: linear-gradient(135deg, #28a745, #20c997);
+    }
+    .badge-unverified {
+        background: linear-gradient(135deg, #dc3545, #c82333);
+    }
+    .badge-active {
+        background: linear-gradient(135deg, #28a745, #20c997);
+    }
+    .badge-inactive {
+        background: linear-gradient(135deg, #6c757d, #495057);
+    }
+    .payment-select {
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+        padding: 5px 10px;
+        font-size: 0.85rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .payment-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+    }
+    .users-table {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .users-table thead {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-table {
+        animation: fadeInUp 0.5s ease;
+    }
+    .action-buttons {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+</style>
+
+<div class="card shadow users-card animate-table">
+    <div class="card-header users-header text-white d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-people-fill me-2" style="font-size: 1.5rem;"></i>
+            <h3 class="mb-0 d-inline-block">User Management</h3>
+        </div>
+        <div>
+            <a href="{{ url_for('user_mgmt.create_user') }}" class="btn btn-add-user text-white me-2">
+                <i class="bi bi-person-plus-fill me-1"></i> Add User
+            </a>
+            <a href="{{ url_for('user_mgmt.bulk_upload') }}" class="btn btn-bulk-upload text-white">
+                <i class="bi bi-cloud-upload me-1"></i> Bulk Upload
+            </a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover users-table mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Member ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Payment Status</th>
+                        <th>Verified</th>
+                        <th>Status</th>
+                        <th>Role</th>
+                        <th style="min-width: 200px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr style="transition: all 0.3s ease;">
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.member_id or 'N/A' }}</td>
+                        <td><strong class="text-dark">{{ user.full_name }}</strong></td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <select class="payment-select payment-status" data-user-id="{{ user.id }}">
+                                <option value="Pending" {% if user.payment_status == 'Pending' %}selected{% endif %}>⏳ Pending</option>
+                                <option value="Paid" {% if user.payment_status == 'Paid' %}selected{% endif %}>✅ Paid</option>
+                                <option value="Failed" {% if user.payment_status == 'Failed' %}selected{% endif %}>❌ Failed</option>
+                            </select>
+                        </td>
+                        <td>
+                            {% if user.is_verified %}
+                                <span class="badge badge-verified text-white">
+                                    <i class="bi bi-check-circle me-1"></i> Verified
+                                </span>
+                            {% else %}
+                                <span class="badge badge-unverified text-white">
+                                    <i class="bi bi-x-circle me-1"></i> Not Verified
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.is_active %}
+                                <span class="badge badge-active text-white">
+                                    <i class="bi bi-play-circle me-1"></i> Active
+                                </span>
+                            {% else %}
+                                <span class="badge badge-inactive text-white">
+                                    <i class="bi bi-stop-circle me-1"></i> Inactive
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.role == 'super_admin' %}
+                                <span class="badge badge-role-super text-white">
+                                    <i class="bi bi-crown me-1"></i> Super Admin
+                                </span>
+                            {% elif user.role == 'admin' %}
+                                <span class="badge badge-role-admin">
+                                    <i class="bi bi-gear me-1"></i> Admin
+                                </span>
+                            {% else %}
+                                <span class="badge badge-role-voter text-white">
+                                    <i class="bi bi-person-check me-1"></i> Voter
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                {% if current_user.can_edit() %}
+                                    {% if not (current_user.role == 'admin' and user.role == 'super_admin') %}
+                                        <a href="{{ url_for('user_mgmt.edit_user', user_id=user.id) }}" class="btn btn-edit-user btn-sm" title="Edit User">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+                                
+                                {% if current_user.can_edit() %}
+                                    {% if not (current_user.role == 'admin' and user.role == 'super_admin') %}
+                                        <button class="btn btn-reset-pwd btn-sm text-white reset-password" data-user-id="{{ user.id }}" data-user-email="{{ user.email }}" title="Reset Password">
+                                            <i class="bi bi-key"></i> Reset
+                                        </button>
+                                    {% endif %}
+                                {% endif %}
+                                
+                                {% if current_user.can_edit() %}
+                                    {% if not (current_user.role == 'admin' and user.role == 'super_admin') %}
+                                        <button class="btn btn-toggle-status btn-sm text-white toggle-status" data-user-id="{{ user.id }}" data-user-active="{{ user.is_active|lower }}" title="Toggle Active Status">
+                                            {% if user.is_active %}
+                                                <i class="bi bi-pause-circle"></i> Deactivate
+                                            {% else %}
+                                                <i class="bi bi-play-circle"></i> Activate
+                                            {% endif %}
+                                        </button>
+                                    {% endif %}
+                                {% endif %}
+                                
+                                {% if current_user.can_delete() and user.id != current_user.id %}
+                                    {% if not (current_user.role == 'admin' and user.role == 'super_admin') %}
+                                        <a href="{{ url_for('user_mgmt.delete_user', user_id=user.id) }}" class="btn btn-delete-user btn-sm text-white" onclick="return confirm('⚠️ WARNING: This will permanently delete this user. This action cannot be undone. Are you sure?')" title="Delete User">
+                                            <i class="bi bi-trash"></i> Delete
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                         </td>
+                     </tr>
+                    {% endfor %}
+                </tbody>
+             </table>
+        </div>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal fade" id="resetPasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, #17a2b8, #6f42c1); border: none;">
+                <h5 class="modal-title text-white">
+                    <i class="bi bi-key me-2"></i>Reset Password
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Reset password for: <strong id="resetUserEmail"></strong></p>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Warning:</strong> The user will need to set up a new password on their next login.
+                </div>
+                <div id="resetResult" style="display:none;">
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>
+                        <strong>Temporary Password Generated:</strong><br>
+                        <code id="tempPassword" style="font-size: 18px; background: #f8f9fa; padding: 10px; display: inline-block; border-radius: 8px;"></code>
+                        <br><br>
+                        <small>Share this temporary password with the user. They will be prompted to change it on first login.</small>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary rounded-pill" id="confirmReset">
+                    <i class="bi bi-arrow-repeat me-1"></i>Generate & Reset
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Payment status update
+document.querySelectorAll('.payment-status').forEach(select => {
+    select.addEventListener('change', function() {
+        const userId = this.dataset.userId;
+        const status = this.value;
+        
+        fetch(`/user-mgmt/update-payment/${userId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({payment_status: status})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.success) {
+                showNotification('Payment status updated successfully', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showNotification('Error updating payment status', 'danger');
+            }
+        });
+    });
+});
+
+// Reset password
+let currentResetUserId = null;
+document.querySelectorAll('.reset-password').forEach(btn => {
+    btn.addEventListener('click', function() {
+        currentResetUserId = this.dataset.userId;
+        const userEmail = this.dataset.userEmail;
+        document.getElementById('resetUserEmail').textContent = userEmail;
+        document.getElementById('resetResult').style.display = 'none';
+        const resetModal = new bootstrap.Modal(document.getElementById('resetPasswordModal'));
+        resetModal.show();
+    });
+});
+
+document.getElementById('confirmReset').addEventListener('click', function() {
+    if (!currentResetUserId) return;
+    
+    const confirmBtn = this;
+    confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Generating...';
+    confirmBtn.disabled = true;
+    
+    fetch(`/user-mgmt/reset-password/${currentResetUserId}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success) {
+            document.getElementById('tempPassword').textContent = data.temp_password;
+            document.getElementById('resetResult').style.display = 'block';
+            setTimeout(() => {
+                location.reload();
+            }, 3000);
+        } else {
+            showNotification(data.error || 'Error resetting password', 'danger');
+            confirmBtn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Generate & Reset';
+            confirmBtn.disabled = false;
+        }
+    })
+    .catch(error => {
+        showNotification('Error resetting password', 'danger');
+        confirmBtn.innerHTML = '<i class="bi bi-arrow-repeat me-1"></i>Generate & Reset';
+        confirmBtn.disabled = false;
+    });
+});
+
+// Toggle user status
+document.querySelectorAll('.toggle-status').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const userId = this.dataset.userId;
+        const isActive = this.dataset.userActive === 'true';
+        
+        if (confirm(`⚠️ Are you sure you want to ${isActive ? 'deactivate' : 'activate'} this user?`)) {
+            const originalText = this.innerHTML;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>';
+            this.disabled = true;
+            
+            fetch(`/user-mgmt/toggle-status/${userId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.success) {
+                    showNotification(`User ${data.is_active ? 'activated' : 'deactivated'} successfully`, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showNotification(data.error || 'Error toggling status', 'danger');
+                    this.innerHTML = originalText;
+                    this.disabled = false;
+                }
+            });
+        }
+    });
+});
+
+// Show notification function
+function showNotification(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.style.minWidth = '300px';
+    alertDiv.innerHTML = `
+        <i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+
+// Add hover effect on table rows
+document.querySelectorAll('.users-table tbody tr').forEach(row => {
+    row.addEventListener('mouseenter', () => {
+        row.style.backgroundColor = 'rgba(102,126,234,0.05)';
+    });
+    row.addEventListener('mouseleave', () => {
+        row.style.backgroundColor = '';
+    });
+});
+</script>
+{% endblock %}

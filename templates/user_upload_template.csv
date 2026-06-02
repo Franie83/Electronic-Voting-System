@@ -1,0 +1,3 @@
+email,full_name,member_id,national_id,constituency,voter_id,date_of_birth,payment_status
+john.doe@example.com,John Doe,MEMBER001,NAT123456789,North Constituency,VOTER001,1990-01-15,Pending
+jane.smith@example.com,Jane Smith,MEMBER002,NAT987654321,South Constituency,VOTER002,1985-05-20,Paid

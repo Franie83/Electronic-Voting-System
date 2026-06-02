@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .stats-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+        overflow: hidden;
+    }
+    .stats-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        transform: rotate(30deg);
+    }
+    .stat-card {
+        border: none;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        overflow: hidden;
+        position: relative;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+    .stat-card .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.3;
+        position: absolute;
+        bottom: 10px;
+        right: 15px;
+    }
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    .gradient-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .gradient-success {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    }
+    .gradient-info {
+        background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+    }
+    .gradient-warning {
+        background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+    }
+    .gradient-danger {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    }
+    .gradient-dark {
+        background: linear-gradient(135deg, #343a40 0%, #1a1e21 100%);
+    }
+    .section-title {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 20px;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+    .section-title:after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 0;
+        width: 50px;
+        height: 3px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        border-radius: 3px;
+    }
+    .health-score {
+        border-radius: 15px;
+        transition: all 0.3s ease;
+    }
+    .health-score:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .score-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-card {
+        animation: fadeInUp 0.5s ease forwards;
+    }
+    .stat-card:nth-child(1) { animation-delay: 0.1s; }
+    .stat-card:nth-child(2) { animation-delay: 0.2s; }
+    .stat-card:nth-child(3) { animation-delay: 0.3s; }
+    .stat-card:nth-child(4) { animation-delay: 0.4s; }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow">
+            <!-- Header -->
+            <div class="stats-header text-white">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="display-5 fw-bold mb-2">
+                                <i class="bi bi-graph-up me-2"></i>System Statistics
+                            </h1>
+                            <p class="lead mb-0">Comprehensive analytics and insights of your voting system</p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <i class="bi bi-bar-chart-steps" style="font-size: 4rem; opacity: 0.5;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body">
+                <!-- User Statistics -->
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <h4 class="section-title">
+                            <i class="bi bi-people-fill me-2 text-primary"></i>User Statistics
+                        </h4>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-primary text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Total Users</h6>
+                                <div class="stat-number">{{ stats.users.total }}</div>
+                                <small>Registered voters</small>
+                                <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-success text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Verified Users</h6>
+                                <div class="stat-number">{{ stats.users.verified }}</div>
+                                <small>Email verified</small>
+                                <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-warning text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Unverified Users</h6>
+                                <div class="stat-number">{{ stats.users.unverified }}</div>
+                                <small>Pending verification</small>
+                                <div class="stat-icon"><i class="bi bi-envelope-slash-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-info text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Administrators</h6>
+                                <div class="stat-number">{{ stats.users.admins }}</div>
+                                <small>System admins</small>
+                                <div class="stat-icon"><i class="bi bi-shield-lock-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OTP Statistics -->
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <h4 class="section-title">
+                            <i class="bi bi-shield-lock-fill me-2 text-info"></i>Security Statistics
+                        </h4>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card stat-card gradient-success text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-envelope-check-fill me-1"></i> OTP Enabled
+                                </h6>
+                                <div class="stat-number">{{ stats.users.otp_enabled }}</div>
+                                <small>Users with 2FA active</small>
+                                <div class="stat-icon"><i class="bi bi-shield-check"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card stat-card gradient-secondary text-white animate-card" style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-envelope-slash-fill me-1"></i> OTP Disabled
+                                </h6>
+                                <div class="stat-number">{{ stats.users.otp_disabled }}</div>
+                                <small>Users without 2FA</small>
+                                <div class="stat-icon"><i class="bi bi-shield-slash"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Statistics -->
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <h4 class="section-title">
+                            <i class="bi bi-credit-card me-2 text-success"></i>Payment Statistics
+                        </h4>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card stat-card gradient-success text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Paid</h6>
+                                <div class="stat-number">{{ stats.payments.paid }}</div>
+                                <small>Completed payments</small>
+                                <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card stat-card gradient-warning text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Pending</h6>
+                                <div class="stat-number">{{ stats.payments.pending }}</div>
+                                <small>Awaiting payment</small>
+                                <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card stat-card gradient-danger text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Failed</h6>
+                                <div class="stat-number">{{ stats.payments.failed }}</div>
+                                <small>Failed transactions</small>
+                                <div class="stat-icon"><i class="bi bi-x-circle-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Election Statistics -->
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <h4 class="section-title">
+                            <i class="bi bi-calendar-check-fill me-2 text-info"></i>Election Statistics
+                        </h4>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-primary text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Total Elections</h6>
+                                <div class="stat-number">{{ stats.elections.total }}</div>
+                                <small>All elections</small>
+                                <div class="stat-icon"><i class="bi bi-calendar-event"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-success text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Active</h6>
+                                <div class="stat-number">{{ stats.elections.active }}</div>
+                                <small>Ongoing elections</small>
+                                <div class="stat-icon"><i class="bi bi-play-circle-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-secondary text-white animate-card" style="background: linear-gradient(135deg, #6c757d 0%, #495057 100%);">
+                            <div class="card-body">
+                                <h6 class="card-title">Completed</h6>
+                                <div class="stat-number">{{ stats.elections.completed }}</div>
+                                <small>Finished elections</small>
+                                <div class="stat-icon"><i class="bi bi-check-all"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stat-card gradient-info text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Upcoming</h6>
+                                <div class="stat-number">{{ stats.elections.upcoming }}</div>
+                                <small>Scheduled elections</small>
+                                <div class="stat-icon"><i class="bi bi-calendar-plus"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Voting Statistics -->
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <h4 class="section-title">
+                            <i class="bi bi-bar-chart-steps me-2 text-warning"></i>Voting Statistics
+                        </h4>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card stat-card gradient-danger text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Total Votes Cast</h6>
+                                <div class="stat-number">{{ stats.voting.total_votes }}</div>
+                                <small>Votes recorded</small>
+                                <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card stat-card gradient-dark text-white animate-card">
+                            <div class="card-body">
+                                <h6 class="card-title">Unique Voters</h6>
+                                <div class="stat-number">{{ stats.voting.unique_voters }}</div>
+                                <small>People who voted</small>
+                                <div class="stat-icon"><i class="bi bi-person-check-fill"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Health Summary -->
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <h4 class="section-title">
+                            <i class="bi bi-speedometer2 me-2 text-danger"></i>System Health Dashboard
+                        </h4>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card health-score bg-light">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="bi bi-shield-check" style="font-size: 2rem; color: #28a745;"></i>
+                                </div>
+                                <h6>Security Score</h6>
+                                {% set security_score = ((stats.users.otp_enabled / stats.users.total * 100) if stats.users.total > 0 else 0)|round(0) %}
+                                <div class="score-value {% if security_score >= 70 %}text-success{% elif security_score >= 40 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ security_score }}%
+                                </div>
+                                <small class="text-muted">OTP Adoption Rate</small>
+                                <div class="mt-2">
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar bg-success" style="width: {{ security_score }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card health-score bg-light">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="bi bi-people" style="font-size: 2rem; color: #17a2b8;"></i>
+                                </div>
+                                <h6>Voter Turnout</h6>
+                                {% set turnout = ((stats.voting.unique_voters / stats.users.total * 100) if stats.users.total > 0 else 0)|round(1) %}
+                                <div class="score-value {% if turnout >= 50 %}text-success{% elif turnout >= 25 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ turnout }}%
+                                </div>
+                                <small class="text-muted">of registered voters</small>
+                                <div class="mt-2">
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar bg-info" style="width: {{ turnout }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card health-score bg-light">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="bi bi-credit-card" style="font-size: 2rem; color: #ffc107;"></i>
+                                </div>
+                                <h6>Payment Rate</h6>
+                                {% set payment_rate = ((stats.payments.paid / stats.users.total * 100) if stats.users.total > 0 else 0)|round(1) %}
+                                <div class="score-value {% if payment_rate >= 70 %}text-success{% elif payment_rate >= 40 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ payment_rate }}%
+                                </div>
+                                <small class="text-muted">Payment Completion</small>
+                                <div class="mt-2">
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar bg-warning" style="width: {{ payment_rate }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card health-score bg-light">
+                            <div class="card-body text-center">
+                                <div class="mb-2">
+                                    <i class="bi bi-check-circle" style="font-size: 2rem; color: #28a745;"></i>
+                                </div>
+                                <h6>Verification Rate</h6>
+                                {% set verification_rate = ((stats.users.verified / stats.users.total * 100) if stats.users.total > 0 else 0)|round(1) %}
+                                <div class="score-value {% if verification_rate >= 80 %}text-success{% elif verification_rate >= 50 %}text-warning{% else %}text-danger{% endif %}">
+                                    {{ verification_rate }}%
+                                </div>
+                                <small class="text-muted">Account Verification</small>
+                                <div class="mt-2">
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar bg-success" style="width: {{ verification_rate }}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="text-center mt-5 pt-3">
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary btn-lg px-4 me-2">
+                        <i class="bi bi-arrow-left me-2"></i> Back to Dashboard
+                    </a>
+                    <button onclick="window.print()" class="btn btn-secondary btn-lg px-4">
+                        <i class="bi bi-printer me-2"></i> Print Report
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @media print {
+        .btn, .stats-header::before, .btn-primary, .btn-secondary {
+            display: none !important;
+        }
+        .card {
+            box-shadow: none !important;
+        }
+        .stat-card {
+            break-inside: avoid;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .welcome-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 20px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    .welcome-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        transform: rotate(30deg);
+    }
+    .stat-card {
+        border: none;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        overflow: hidden;
+        position: relative;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .stat-card .icon {
+        font-size: 2.5rem;
+        opacity: 0.3;
+        position: absolute;
+        bottom: 10px;
+        right: 15px;
+    }
+    .election-card {
+        border: none;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+    }
+    .election-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    }
+    .badge-custom {
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+    .btn-vote {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 25px;
+        padding: 10px 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-vote:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .btn-results {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+        border-radius: 25px;
+        padding: 10px 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-results:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px rgba(23,162,184,0.3);
+    }
+    .info-card {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border: none;
+        border-radius: 15px;
+        color: white;
+    }
+    .info-card i {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+    .section-title {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 20px;
+        font-weight: 600;
+    }
+    .section-title:after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 0;
+        width: 50px;
+        height: 3px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        border-radius: 3px;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 50px;
+        background: #f8f9fa;
+        border-radius: 15px;
+    }
+    .empty-state i {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 15px;
+    }
+    .vote-status {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.2); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    .vote-status.voted {
+        background-color: #28a745;
+        box-shadow: 0 0 5px #28a745;
+    }
+    .vote-status.not-voted {
+        background-color: #ffc107;
+        box-shadow: 0 0 5px #ffc107;
+    }
+    .countdown-timer {
+        font-family: 'Courier New', monospace;
+        font-weight: bold;
+        font-size: 1.1rem;
+        color: #dc3545;
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <!-- Welcome Section -->
+        <div class="card welcome-card shadow mb-4">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-5 fw-bold mb-2">
+                            Welcome back, {{ user.full_name }}!
+                        </h1>
+                        <p class="lead mb-0">Ready to make your voice heard? Your vote matters.</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <i class="bi bi-check-circle-fill" style="font-size: 4rem; opacity: 0.8;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-primary text-white">
+                    <div class="card-body">
+                        <h6 class="card-title">Voter ID</h6>
+                        <h4 class="mb-0">{{ user.voter_id }}</h4>
+                        <div class="icon"><i class="bi bi-person-badge"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-info text-white">
+                    <div class="card-body">
+                        <h6 class="card-title">Constituency</h6>
+                        <h4 class="mb-0">{{ user.constituency }}</h4>
+                        <div class="icon"><i class="bi bi-geo-alt-fill"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-success text-white">
+                    <div class="card-body">
+                        <h6 class="card-title">Member Since</h6>
+                        <h4 class="mb-0">{{ user.created_at.strftime('%b %d, %Y') }}</h4>
+                        <div class="icon"><i class="bi bi-calendar-check"></i></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-warning text-dark">
+                    <div class="card-body">
+                        <h6 class="card-title">Voting Status</h6>
+                        <h4 class="mb-0">
+                            {% if user.has_voted %}
+                                <span><span class="vote-status voted"></span> Voted</span>
+                            {% else %}
+                                <span><span class="vote-status not-voted"></span> Ready</span>
+                            {% endif %}
+                        </h4>
+                        <div class="icon"><i class="bi bi-check-circle"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Elections Section -->
+        {% if active_elections %}
+            <div class="card shadow mb-4">
+                <div class="card-header bg-gradient bg-primary text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h4 class="mb-0"><i class="bi bi-calendar-check-fill me-2"></i> Active Elections</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for election in active_elections %}
+                            <div class="col-md-6 mb-4">
+                                <div class="card election-card h-100">
+                                    <div class="card-body">
+                                        <div class="d-flex justify-content-between align-items-start mb-3">
+                                            <h5 class="card-title text-primary">{{ election.title }}</h5>
+                                            <span class="badge bg-success badge-custom">Active</span>
+                                        </div>
+                                        <p class="card-text text-muted">{{ election.description }}</p>
+                                        <div class="alert alert-light border mt-3">
+                                            <div class="row">
+                                                <div class="col-6">
+                                                    <small class="text-muted">Started</small><br>
+                                                    <strong>{{ election.start_date.strftime('%b %d, %Y %H:%M') }}</strong>
+                                                </div>
+                                                <div class="col-6">
+                                                    <small class="text-muted">Ends</small><br>
+                                                    <strong>{{ election.end_date.strftime('%b %d, %Y %H:%M') }}</strong>
+                                                </div>
+                                            </div>
+                                            <div class="mt-2">
+                                                <small class="text-muted">Time Remaining</small><br>
+                                                <span class="countdown-timer" id="countdown-{{ election.id }}">Loading...</span>
+                                            </div>
+                                        </div>
+                                        
+                                        {% if election.id in voted_elections %}
+                                            <button class="btn btn-secondary w-100" disabled>
+                                                <i class="bi bi-check-circle-fill me-2"></i> Already Voted
+                                            </button>
+                                            <a href="{{ url_for('voting.results', election_id=election.id) }}" class="btn btn-results w-100 mt-2">
+                                                <i class="bi bi-bar-chart-fill me-2"></i> View Results
+                                            </a>
+                                        {% elif election.end_date < now %}
+                                            <button class="btn btn-secondary w-100" disabled>
+                                                <i class="bi bi-clock-history me-2"></i> Election Ended
+                                            </button>
+                                            <a href="{{ url_for('voting.results', election_id=election.id) }}" class="btn btn-results w-100 mt-2">
+                                                <i class="bi bi-bar-chart-fill me-2"></i> View Results
+                                            </a>
+                                        {% elif election.start_date > now %}
+                                            <button class="btn btn-warning w-100" disabled>
+                                                <i class="bi bi-hourglass-split me-2"></i> Not Started Yet
+                                            </button>
+                                        {% else %}
+                                            <a href="{{ url_for('voting.view_election', election_id=election.id) }}" class="btn btn-vote w-100">
+                                                <i class="bi bi-check-circle-fill me-2"></i> Cast Your Vote
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <script>
+                                function updateCountdown{{ election.id }}() {
+                                    const endDate = new Date("{{ election.end_date.isoformat() }}");
+                                    const now = new Date();
+                                    const diff = endDate - now;
+                                    
+                                    if (diff <= 0) {
+                                        document.getElementById('countdown-{{ election.id }}').innerHTML = 'Ended';
+                                        return;
+                                    }
+                                    
+                                    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                                    const hours = Math.floor((diff % (86400000)) / (1000 * 60 * 60));
+                                    const minutes = Math.floor((diff % (3600000)) / (1000 * 60));
+                                    
+                                    let timeString = "";
+                                    if (days > 0) timeString += days + "d ";
+                                    if (hours > 0) timeString += hours + "h ";
+                                    timeString += minutes + "m";
+                                    
+                                    document.getElementById('countdown-{{ election.id }}').innerHTML = timeString;
+                                }
+                                setInterval(updateCountdown{{ election.id }}, 60000);
+                                updateCountdown{{ election.id }}();
+                            </script>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="empty-state mb-4">
+                <i class="bi bi-calendar-x"></i>
+                <h4>No Active Elections</h4>
+                <p class="text-muted">There are currently no active elections. Please check back later.</p>
+            </div>
+        {% endif %}
+        
+        <!-- Upcoming Elections -->
+        {% if upcoming_elections %}
+            <div class="card shadow mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h4 class="mb-0"><i class="bi bi-clock-history me-2"></i> Upcoming Elections</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for election in upcoming_elections %}
+                            <div class="col-md-4 mb-3">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ election.title }}</h5>
+                                        <p class="card-text text-muted small">{{ election.description }}</p>
+                                        <div class="alert alert-info mb-0">
+                                            <i class="bi bi-calendar-event me-2"></i>
+                                            Starts: {{ election.start_date.strftime('%b %d, %Y %H:%M') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        
+        <!-- Past Elections -->
+        {% if past_elections %}
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h4 class="mb-0"><i class="bi bi-archive me-2"></i> Past Elections</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for election in past_elections %}
+                            <div class="col-md-4 mb-3">
+                                <div class="card h-100">
+                                    <div class="card-body">
+                                        <h5 class="card-title">{{ election.title }}</h5>
+                                        <p class="card-text text-muted small">{{ election.description }}</p>
+                                        <div class="alert alert-secondary mb-2">
+                                            <i class="bi bi-calendar-check me-2"></i>
+                                            Ended: {{ election.end_date.strftime('%b %d, %Y') }}
+                                        </div>
+                                        <a href="{{ url_for('voting.results', election_id=election.id) }}" class="btn btn-outline-primary btn-sm w-100">
+                                            <i class="bi bi-bar-chart me-2"></i> View Results
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .audit-header {
+        background: linear-gradient(135deg, #343a40 0%, #1a1e21 100%);
+        position: relative;
+        overflow: hidden;
+    }
+    .audit-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        transform: rotate(30deg);
+    }
+    .filter-card {
+        border: none;
+        border-radius: 15px;
+        background: #f8f9fa;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .log-table {
+        border-radius: 15px;
+        overflow: hidden;
+    }
+    .log-table thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    .log-table thead th {
+        padding: 12px 15px;
+        font-weight: 500;
+    }
+    .log-table tbody tr {
+        transition: all 0.3s ease;
+    }
+    .log-table tbody tr:hover {
+        background-color: rgba(102, 126, 234, 0.05);
+        transform: translateX(5px);
+    }
+    .badge-action {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.75rem;
+    }
+    .badge-login { background: linear-gradient(135deg, #28a745, #20c997); color: white; }
+    .badge-logout { background: linear-gradient(135deg, #6c757d, #495057); color: white; }
+    .badge-register { background: linear-gradient(135deg, #17a2b8, #6f42c1); color: white; }
+    .badge-vote { background: linear-gradient(135deg, #007bff, #6610f2); color: white; }
+    .badge-create { background: linear-gradient(135deg, #ffc107, #fd7e14); color: #000; }
+    .badge-upload { background: linear-gradient(135deg, #dc3545, #c82333); color: white; }
+    .badge-edit { background: linear-gradient(135deg, #20c997, #17a2b8); color: white; }
+    .badge-delete { background: linear-gradient(135deg, #dc3545, #bd2130); color: white; }
+    .badge-default { background: linear-gradient(135deg, #6c757d, #343a40); color: white; }
+    .pagination .page-link {
+        border-radius: 10px;
+        margin: 0 3px;
+        color: #667eea;
+        transition: all 0.3s ease;
+    }
+    .pagination .page-link:hover {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border-color: transparent;
+        transform: translateY(-2px);
+    }
+    .pagination .active .page-link {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-color: transparent;
+        color: white;
+    }
+    .search-box {
+        border-radius: 25px;
+        padding: 10px 15px;
+        border: 1px solid #e0e0e0;
+        transition: all 0.3s ease;
+    }
+    .search-box:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+        outline: none;
+    }
+    .filter-select {
+        border-radius: 25px;
+        padding: 10px 15px;
+        border: 1px solid #e0e0e0;
+        background-color: white;
+        cursor: pointer;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .log-row {
+        animation: fadeIn 0.3s ease forwards;
+    }
+    .stats-badge {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 10px;
+        padding: 15px;
+        color: white;
+        text-align: center;
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <!-- Header -->
+        <div class="card audit-header shadow mb-4 text-white">
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="display-5 fw-bold mb-2">
+                            <i class="bi bi-journal-text me-2"></i>Audit Logs
+                        </h1>
+                        <p class="lead mb-0">Track all system activities and user actions</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <i class="bi bi-shield-check" style="font-size: 4rem; opacity: 0.5;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Summary -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-2">
+                <div class="stats-badge">
+                    <i class="bi bi-files me-2"></i>
+                    <strong>Total Logs:</strong> {{ logs.total }}
+                </div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <div class="stats-badge" style="background: linear-gradient(135deg, #28a745, #20c997);">
+                    <i class="bi bi-clock-history me-2"></i>
+                    <strong>Last 24h:</strong> 
+                    {% set count_24h = logs.items|selectattr("timestamp", "ge", now.replace(day=now.day-1))|list|length %}
+                    {{ count_24h }}
+                </div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <div class="stats-badge" style="background: linear-gradient(135deg, #ffc107, #fd7e14);">
+                    <i class="bi bi-activity me-2"></i>
+                    <strong>Most Active:</strong> 
+                    {% set actions = logs.items|map(attribute='action')|list %}
+                    {{ actions|groupby('identity')|sort|first|first if actions else 'N/A' }}
+                </div>
+            </div>
+            <div class="col-md-3 mb-2">
+                <div class="stats-badge" style="background: linear-gradient(135deg, #dc3545, #c82333);">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Unique IPs:</strong> {{ logs.items|map(attribute='ip_address')|select|unique|list|length }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="card filter-card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" class="form-control search-box border-start-0" 
+                                   id="searchInput" placeholder="Search by user, action, or details...">
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <select class="form-select filter-select" id="actionFilter">
+                            <option value="">All Actions</option>
+                            <option value="LOGIN">Login</option>
+                            <option value="LOGOUT">Logout</option>
+                            <option value="REGISTER">Register</option>
+                            <option value="CAST_VOTE">Cast Vote</option>
+                            <option value="CREATE_USER">Create User</option>
+                            <option value="EDIT_USER">Edit User</option>
+                            <option value="DELETE_USER">Delete User</option>
+                            <option value="BULK_UPLOAD">Bulk Upload</option>
+                            <option value="RESET_PASSWORD">Reset Password</option>
+                            <option value="TOGGLE_STATUS">Toggle Status</option>
+                            <option value="UPDATE_PAYMENT">Update Payment</option>
+                            <option value="CREATE_ELECTION">Create Election</option>
+                            <option value="EDIT_ELECTION">Edit Election</option>
+                            <option value="DELETE_ELECTION">Delete Election</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <input type="date" class="form-control filter-select" id="dateFilter" placeholder="Filter by date">
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <button class="btn btn-primary w-100" onclick="clearFilters()" style="border-radius: 25px;">
+                            <i class="bi bi-eraser me-1"></i> Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div class="card shadow log-table">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="logsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%"><i class="bi bi-clock me-1"></i> Timestamp</th>
+                                <th style="width: 10%"><i class="bi bi-person me-1"></i> User ID</th>
+                                <th style="width: 15%"><i class="bi bi-tag me-1"></i> Action</th>
+                                <th style="width: 45%"><i class="bi bi-info-circle me-1"></i> Details</th>
+                                <th style="width: 15%"><i class="bi bi-hdd-network me-1"></i> IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs.items %}
+                            <tr class="log-row" data-action="{{ log.action }}" data-timestamp="{{ log.timestamp.strftime('%Y-%m-%d') }}">
+                                <td>
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                                 </td>
+                                <td>{{ log.user_id or 'System' }}</td>
+                                <td>
+                                    {% if log.action == 'LOGIN' %}
+                                        <span class="badge-action badge-login"><i class="bi bi-box-arrow-in-right me-1"></i> LOGIN</span>
+                                    {% elif log.action == 'LOGOUT' %}
+                                        <span class="badge-action badge-logout"><i class="bi bi-box-arrow-left me-1"></i> LOGOUT</span>
+                                    {% elif log.action == 'REGISTER' %}
+                                        <span class="badge-action badge-register"><i class="bi bi-person-plus me-1"></i> REGISTER</span>
+                                    {% elif log.action == 'CAST_VOTE' %}
+                                        <span class="badge-action badge-vote"><i class="bi bi-check-circle me-1"></i> CAST_VOTE</span>
+                                    {% elif log.action == 'CREATE_USER' %}
+                                        <span class="badge-action badge-create"><i class="bi bi-person-badge me-1"></i> CREATE_USER</span>
+                                    {% elif log.action == 'EDIT_USER' %}
+                                        <span class="badge-action badge-edit"><i class="bi bi-pencil me-1"></i> EDIT_USER</span>
+                                    {% elif log.action == 'DELETE_USER' %}
+                                        <span class="badge-action badge-delete"><i class="bi bi-trash me-1"></i> DELETE_USER</span>
+                                    {% elif log.action == 'BULK_UPLOAD' %}
+                                        <span class="badge-action badge-upload"><i class="bi bi-upload me-1"></i> BULK_UPLOAD</span>
+                                    {% elif log.action == 'RESET_PASSWORD' %}
+                                        <span class="badge-action badge-edit"><i class="bi bi-key me-1"></i> RESET_PASSWORD</span>
+                                    {% elif log.action == 'TOGGLE_STATUS' %}
+                                        <span class="badge-action badge-warning"><i class="bi bi-toggle-on me-1"></i> TOGGLE_STATUS</span>
+                                    {% elif log.action == 'UPDATE_PAYMENT' %}
+                                        <span class="badge-action badge-success"><i class="bi bi-credit-card me-1"></i> UPDATE_PAYMENT</span>
+                                    {% elif log.action == 'CREATE_ELECTION' %}
+                                        <span class="badge-action badge-primary"><i class="bi bi-calendar-plus me-1"></i> CREATE_ELECTION</span>
+                                    {% elif log.action == 'EDIT_ELECTION' %}
+                                        <span class="badge-action badge-info"><i class="bi bi-calendar-edit me-1"></i> EDIT_ELECTION</span>
+                                    {% elif log.action == 'DELETE_ELECTION' %}
+                                        <span class="badge-action badge-danger"><i class="bi bi-calendar-x me-1"></i> DELETE_ELECTION</span>
+                                    {% else %}
+                                        <span class="badge-action badge-default">{{ log.action }}</span>
+                                    {% endif %}
+                                 </td>
+                                <td>
+                                    <i class="bi bi-chat-text me-1"></i>
+                                    {{ log.details[:150] }}{% if log.details|length > 150 %}...{% endif %}
+                                 </td>
+                                <td>
+                                    <i class="bi bi-hdd-network me-1"></i>
+                                    {{ log.ip_address or 'N/A' }}
+                                 </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <i class="bi bi-inbox" style="font-size: 3rem; color: #dee2e6;"></i>
+                                    <p class="text-muted mt-2">No audit logs found</p>
+                                 </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if logs.pages > 1 %}
+        <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="text-muted">
+                <small>Showing page {{ logs.page }} of {{ logs.pages }} | Total {{ logs.total }} entries</small>
+            </div>
+            <nav aria-label="Page navigation">
+                <ul class="pagination mb-0">
+                    {% if logs.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.audit_logs', page=logs.prev_num) }}">
+                            <i class="bi bi-chevron-left"></i> Previous
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for page_num in logs.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == logs.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.audit_logs', page=page_num) }}">{{ page_num }}</a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if logs.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.audit_logs', page=logs.next_num) }}">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Filter functionality
+document.getElementById('searchInput').addEventListener('keyup', filterTable);
+document.getElementById('actionFilter').addEventListener('change', filterTable);
+document.getElementById('dateFilter').addEventListener('change', filterTable);
+
+function filterTable() {
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const actionFilter = document.getElementById('actionFilter').value;
+    const dateFilter = document.getElementById('dateFilter').value;
+    
+    const rows = document.querySelectorAll('#logsTable tbody tr');
+    let visibleCount = 0;
+    
+    rows.forEach(row => {
+        const text = row.innerText.toLowerCase();
+        const action = row.getAttribute('data-action');
+        const timestamp = row.getAttribute('data-timestamp');
+        
+        let show = true;
+        
+        if (searchTerm && !text.includes(searchTerm)) {
+            show = false;
+        }
+        
+        if (actionFilter && action !== actionFilter) {
+            show = false;
+        }
+        
+        if (dateFilter && timestamp !== dateFilter) {
+            show = false;
+        }
+        
+        if (show) {
+            row.style.display = '';
+            visibleCount++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+    
+    // Show/hide no results message
+    const noResultsRow = document.querySelector('#logsTable tbody tr td[colspan="5"]');
+    if (noResultsRow) {
+        noResultsRow.parentElement.style.display = visibleCount === 0 ? '' : 'none';
+    }
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('actionFilter').value = '';
+    document.getElementById('dateFilter').value = '';
+    filterTable();
+}
+
+// Auto-refresh every 30 seconds (optional)
+// setInterval(function() { location.reload(); }, 30000);
+</script>
+
+<style>
+    @media (max-width: 768px) {
+        .stats-badge {
+            margin-bottom: 10px;
+        }
+        .table-responsive {
+            font-size: 0.85rem;
+        }
+        .badge-action {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+        }
+    }
+    
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: #5a67d8;
+    }
+</style>
+{% endblock %}

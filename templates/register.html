@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .register-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .register-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: transform 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .register-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .form-control {
+        border-radius: 12px;
+        border: 1px solid #e0e0e0;
+        padding: 12px 15px;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102,126,234,0.25);
+        outline: none;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 8px;
+    }
+    .required-field::after {
+        content: '*';
+        color: #dc3545;
+        margin-left: 4px;
+    }
+    .btn-register {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        border: none;
+        border-radius: 12px;
+        padding: 12px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-register:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+    }
+    .security-notice {
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        border: none;
+        border-radius: 15px;
+    }
+    .info-warning {
+        background: linear-gradient(135deg, #fff3e0, #ffe0b2);
+        border: none;
+        border-radius: 15px;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-form {
+        animation: fadeInUp 0.5s ease;
+    }
+    .input-icon {
+        position: relative;
+    }
+    .input-icon i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .input-icon .form-control {
+        padding-left: 45px;
+    }
+    .password-strength {
+        margin-top: 5px;
+        font-size: 0.75rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow register-card animate-form">
+            <div class="card-header register-header text-white">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-person-plus-fill me-3" style="font-size: 1.8rem;"></i>
+                    <div>
+                        <h3 class="mb-0">Voter Registration</h3>
+                        <p class="mb-0 opacity-75">Create your account to participate in elections</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Security Notice -->
+                <div class="alert security-notice mb-4">
+                    <div class="d-flex">
+                        <i class="bi bi-shield-lock-fill me-3" style="font-size: 1.5rem; color: #0d6efd;"></i>
+                        <div>
+                            <strong>Security Notice:</strong>
+                            <ol class="mb-0 mt-2">
+                                <li>Complete your payment after registration</li>
+                                <li>Validate your Member ID to activate your account</li>
+                                <li>Login requires password verification</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="POST" id="registerForm">
+                    <div class="row">
+                        <!-- Personal Information -->
+                        <div class="col-md-12 mb-3">
+                            <h5 class="border-bottom pb-2">
+                                <i class="bi bi-person-badge me-2 text-primary"></i>Personal Information
+                            </h5>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label required-field">Full Name</label>
+                            <div class="input-icon">
+                                <i class="bi bi-person"></i>
+                                <input type="text" class="form-control" id="full_name" name="full_name" 
+                                       placeholder="Enter your full name" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="email" class="form-label required-field">Email Address</label>
+                            <div class="input-icon">
+                                <i class="bi bi-envelope"></i>
+                                <input type="email" class="form-control" id="email" name="email" 
+                                       placeholder="you@example.com" required>
+                            </div>
+                            <small class="text-muted">OTP verification codes will be sent here</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="date_of_birth" class="form-label required-field">Date of Birth</label>
+                            <div class="input-icon">
+                                <i class="bi bi-calendar"></i>
+                                <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="constituency" class="form-label required-field">Constituency</label>
+                            <div class="input-icon">
+                                <i class="bi bi-geo-alt"></i>
+                                <input type="text" class="form-control" id="constituency" name="constituency" 
+                                       placeholder="Enter your constituency" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Identification Information -->
+                        <div class="col-md-12 mb-3 mt-2">
+                            <h5 class="border-bottom pb-2">
+                                <i class="bi bi-card-list me-2 text-primary"></i>Identification Information
+                            </h5>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="voter_id" class="form-label required-field">Voter ID</label>
+                            <div class="input-icon">
+                                <i class="bi bi-check-circle"></i>
+                                <input type="text" class="form-control" id="voter_id" name="voter_id" 
+                                       placeholder="Your voter ID" required>
+                            </div>
+                            <small class="text-muted">Unique voter identification number</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="national_id" class="form-label required-field">National ID</label>
+                            <div class="input-icon">
+                                <i class="bi bi-credit-card"></i>
+                                <input type="text" class="form-control" id="national_id" name="national_id" 
+                                       placeholder="National ID number" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="phone_number" class="form-label">Phone Number</label>
+                            <div class="input-icon">
+                                <i class="bi bi-phone"></i>
+                                <input type="tel" class="form-control" id="phone_number" name="phone_number" 
+                                       placeholder="+234XXXXXXXXXX">
+                            </div>
+                            <small class="text-muted">Optional - For SMS notifications</small>
+                        </div>
+                        
+                        <!-- Account Security -->
+                        <div class="col-md-12 mb-3 mt-2">
+                            <h5 class="border-bottom pb-2">
+                                <i class="bi bi-shield-lock me-2 text-primary"></i>Account Security
+                            </h5>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label for="password" class="form-label required-field">Password</label>
+                            <div class="input-icon">
+                                <i class="bi bi-lock"></i>
+                                <input type="password" class="form-control" id="password" name="password" 
+                                       placeholder="Create a strong password" required>
+                            </div>
+                            <div id="passwordStrength" class="password-strength"></div>
+                            <small class="text-muted">Minimum 6 characters. Use a mix of letters, numbers, and symbols for better security.</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Important Information -->
+                    <div class="alert info-warning mt-3">
+                        <div class="d-flex">
+                            <i class="bi bi-exclamation-triangle-fill me-3" style="font-size: 1.2rem; color: #fd7e14;"></i>
+                            <div>
+                                <strong>Important Information:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li>Your email will be used for login and password recovery</li>
+                                    <li>Keep your credentials secure and don't share them with anyone</li>
+                                    <li>All personal information is protected and encrypted</li>
+                                    <li>Contact support if you face any issues during registration</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Terms and Conditions -->
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="termsCheck" required>
+                        <label class="form-check-label" for="termsCheck">
+                            I agree to the <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">Terms and Conditions</a> and <a href="#" data-bs-toggle="modal" data-bs-target="#privacyModal">Privacy Policy</a>
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-register w-100 text-white">
+                        <i class="bi bi-person-plus me-2"></i>Create Account
+                    </button>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="mb-0">Already have an account? <a href="{{ url_for('auth.login') }}" class="text-decoration-none fw-semibold">Login here</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Terms and Conditions</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. Account Registration</h6>
+                <p>You must provide accurate and complete information when registering. You are responsible for maintaining the confidentiality of your account credentials.</p>
+                <h6>2. Voting Eligibility</h6>
+                <p>Only registered voters with valid identification and completed payment are eligible to vote in elections.</p>
+                <h6>3. Privacy</h6>
+                <p>Your personal information is protected and will not be shared with third parties without your consent.</p>
+                <h6>4. Security</h6>
+                <p>You are responsible for all activities that occur under your account. Notify us immediately of any unauthorized use.</p>
+                <h6>5. Termination</h6>
+                <p>We reserve the right to suspend or terminate accounts that violate these terms.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Privacy Modal -->
+<div class="modal fade" id="privacyModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">Privacy Policy</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Data Collection</h6>
+                <p>We collect personal information necessary for voter registration and election participation.</p>
+                <h6>Data Usage</h6>
+                <p>Your information is used solely for election-related purposes and system security.</p>
+                <h6>Data Protection</h6>
+                <p>All data is encrypted and stored securely. Access is restricted to authorized personnel only.</p>
+                <h6>Your Rights</h6>
+                <p>You have the right to access, correct, or delete your personal information.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-info" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Phone number formatting helper
+const phoneInput = document.getElementById('phone_number');
+if (phoneInput) {
+    phoneInput.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        if (value.length > 0 && !value.startsWith('234') && value.length === 10) {
+            value = '234' + value;
+        }
+        if (value.length > 13) {
+            value = value.slice(0, 13);
+        }
+        if (value.length > 0 && !value.startsWith('+')) {
+            value = '+' + value;
+        }
+        e.target.value = value;
+    });
+}
+
+// Password strength indicator
+const passwordInput = document.getElementById('password');
+const strengthDiv = document.getElementById('passwordStrength');
+
+passwordInput.addEventListener('input', function(e) {
+    const password = e.target.value;
+    let strength = '';
+    let strengthColor = '';
+    let strengthText = '';
+    
+    if (password.length === 0) {
+        strengthDiv.innerHTML = '';
+        return;
+    }
+    
+    // Check password strength
+    const hasLower = /[a-z]/.test(password);
+    const hasUpper = /[A-Z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+    
+    const score = (hasLower ? 1 : 0) + (hasUpper ? 1 : 0) + (hasNumber ? 1 : 0) + (hasSpecial ? 1 : 0);
+    
+    if (password.length < 6) {
+        strength = 'Weak - Minimum 6 characters required';
+        strengthColor = '#dc3545';
+        strengthText = 'weak';
+    } else if (password.length >= 6 && score === 1) {
+        strength = 'Weak - Add more variety';
+        strengthColor = '#dc3545';
+        strengthText = 'weak';
+    } else if (password.length >= 6 && score === 2) {
+        strength = 'Fair - Good start!';
+        strengthColor = '#ffc107';
+        strengthText = 'fair';
+    } else if (password.length >= 8 && score >= 3) {
+        strength = 'Strong - Excellent!';
+        strengthColor = '#28a745';
+        strengthText = 'strong';
+    } else if (password.length >= 10 && score >= 3) {
+        strength = 'Very Strong - Perfect!';
+        strengthColor = '#28a745';
+        strengthText = 'very-strong';
+    } else {
+        strength = 'Weak - Try adding more characters';
+        strengthColor = '#dc3545';
+        strengthText = 'weak';
+    }
+    
+    strengthDiv.innerHTML = `<span style="color: ${strengthColor};">🔒 ${strength}</span>`;
+});
+
+// Age validation
+const dobInput = document.getElementById('date_of_birth');
+function validateAge() {
+    const dob = new Date(dobInput.value);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDiff = today.getMonth() - dob.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+        age--;
+    }
+    
+    if (age < 18 && dobInput.value) {
+        dobInput.setCustomValidity('You must be at least 18 years old to register');
+        return false;
+    } else {
+        dobInput.setCustomValidity('');
+        return true;
+    }
+}
+dobInput.addEventListener('change', validateAge);
+
+// Set max date for DOB (18 years ago)
+const today = new Date();
+const minDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
+dobInput.max = minDate.toISOString().split('T')[0];
+
+// Form validation
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+    if (!validateAge()) {
+        e.preventDefault();
+        alert('You must be at least 18 years old to register');
+        return false;
+    }
+    
+    const termsChecked = document.getElementById('termsCheck').checked;
+    if (!termsChecked) {
+        e.preventDefault();
+        alert('Please agree to the Terms and Conditions');
+        return false;
+    }
+    
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Creating Account...';
+    submitBtn.disabled = true;
+});
+</script>
+{% endblock %}

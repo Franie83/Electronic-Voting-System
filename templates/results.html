@@ -1,0 +1,482 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .results-header {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        border: none;
+    }
+    .results-card {
+        border-radius: 20px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: none;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    }
+    .results-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    }
+    .position-card {
+        border-radius: 15px;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+    }
+    .position-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    .position-header {
+        background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);
+        border: none;
+    }
+    .winner-badge {
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #000;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-weight: 600;
+        font-size: 0.75rem;
+        display: inline-block;
+    }
+    .chart-container {
+        position: relative;
+        height: 350px;
+        margin-bottom: 30px;
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 15px;
+    }
+    .live-badge {
+        animation: pulse 1.5s infinite;
+        display: inline-block;
+    }
+    @keyframes pulse {
+        0% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(1.05); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+    .results-table {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .results-table thead {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    }
+    .progress {
+        height: 25px;
+        border-radius: 12px;
+        background-color: #e9ecef;
+    }
+    .progress-bar {
+        background: linear-gradient(90deg, #28a745, #20c997);
+        border-radius: 12px;
+        font-weight: 600;
+        line-height: 25px;
+    }
+    .btn-print {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        border: none;
+        border-radius: 25px;
+        padding: 10px 25px;
+        transition: all 0.3s ease;
+    }
+    .btn-print:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(108,117,125,0.3);
+    }
+    .btn-refresh {
+        background: linear-gradient(135deg, #17a2b8, #6f42c1);
+        border: none;
+        border-radius: 25px;
+        padding: 10px 25px;
+        transition: all 0.3s ease;
+    }
+    .btn-refresh:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(23,162,184,0.3);
+    }
+    .btn-dashboard {
+        background: linear-gradient(135deg, #ffc107, #fd7e14);
+        border: none;
+        border-radius: 25px;
+        padding: 10px 25px;
+        transition: all 0.3s ease;
+    }
+    .btn-dashboard:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255,193,7,0.3);
+    }
+    .candidate-img {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border-radius: 50%;
+        margin-right: 10px;
+        border: 2px solid #fff;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    .candidate-img:hover {
+        transform: scale(1.1);
+    }
+    .vote-count {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #28a745;
+    }
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    .animate-card {
+        animation: fadeInUp 0.5s ease;
+    }
+    .total-votes-card {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 15px;
+        padding: 15px;
+        color: white;
+        text-align: center;
+    }
+</style>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow results-card animate-card">
+            <div class="card-header results-header text-white">
+                <div class="d-flex align-items-center justify-content-between flex-wrap">
+                    <div>
+                        <i class="bi bi-bar-chart-fill me-2" style="font-size: 1.5rem;"></i>
+                        <h3 class="mb-0 d-inline-block">Election Results: {{ election.title }}</h3>
+                        <p class="mb-0 mt-1 opacity-75">Live results - Auto-refreshing every 10 seconds</p>
+                    </div>
+                    <div class="mt-2 mt-sm-0">
+                        <span class="badge bg-light text-dark rounded-pill px-3 py-2">
+                            <i class="bi bi-calendar me-1"></i> {{ election.end_date.strftime('%b %d, %Y') }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <!-- Total Votes Card -->
+                <div class="total-votes-card mb-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-check-circle-fill" style="font-size: 2rem;"></i>
+                        </div>
+                        <div class="text-center">
+                            <small class="opacity-75">Total Votes Cast</small>
+                            <h2 class="mb-0" id="totalVotes">{{ total_votes }}</h2>
+                        </div>
+                        <div>
+                            <span class="live-badge badge bg-danger rounded-pill">
+                                <i class="bi bi-dot"></i> LIVE
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+                {% for position_title, position_data in results.items() %}
+                <div class="card position-card mb-4">
+                    <div class="card-header position-header text-white">
+                        <h4 class="mb-0">
+                            <i class="bi bi-trophy me-2"></i>{{ position_title }}
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="chart_{{ position_data.position_id }}"></canvas>
+                        </div>
+                        
+                        <div class="table-responsive mt-4">
+                            <table class="table table-hover results-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 10%">Rank</th>
+                                        <th style="width: 30%">Candidate</th>
+                                        <th style="width: 20%">Party</th>
+                                        <th style="width: 15%">Votes</th>
+                                        <th style="width: 10%">Percentage</th>
+                                        <th style="width: 15%">Progress</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table_{{ position_data.position_id }}">
+                                    {% for candidate in position_data.candidates %}
+                                    <tr id="candidate_row_{{ candidate.id }}" style="transition: all 0.3s ease;">
+                                        <td>
+                                            {% if loop.index == 1 %}
+                                                <span class="winner-badge">
+                                                    <i class="bi bi-trophy-fill me-1"></i> Winner
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-secondary rounded-pill">{{ loop.index }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if candidate.photo_url %}
+                                                <img src="{{ candidate.photo_url }}" class="candidate-img" alt="{{ candidate.name }}">
+                                            {% endif %}
+                                            <strong>{{ candidate.name }}</strong>
+                                        </td>
+                                        <td>{{ candidate.party }}</td>
+                                        <td class="vote-count">{{ candidate.votes }} </td>
+                                        <td>{{ candidate.percentage }}%</td>
+                                        <td style="width: 200px;">
+                                            <div class="progress">
+                                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                                     role="progressbar" 
+                                                     style="width: {{ candidate.percentage }}%"
+                                                     aria-valuenow="{{ candidate.percentage }}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                    {{ "%.1f"|format(candidate.percentage) }}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Action Buttons -->
+                <div class="text-center mt-4">
+                    <button onclick="window.print()" class="btn btn-print text-white me-2">
+                        <i class="bi bi-printer me-2"></i> Print Results
+                    </button>
+                    <button onclick="location.reload()" class="btn btn-refresh text-white me-2">
+                        <i class="bi bi-arrow-repeat me-2"></i> Refresh
+                    </button>
+                    <a href="{{ url_for('voting.dashboard') }}" class="btn btn-dashboard">
+                        <i class="bi bi-speedometer2 me-2"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+
+<script>
+// Store chart instances
+const charts = {};
+
+// Color palette for charts
+const chartColors = [
+    '#4CAF50', '#2196F3', '#FF9800', '#9C27B0', '#F44336',
+    '#00BCD4', '#795548', '#607D8B', '#E91E63', '#3F51B5',
+    '#8BC34A', '#009688', '#FF5722', '#673AB7', '#CDDC39'
+];
+
+// Initialize charts
+{% for position_title, position_data in results.items() %}
+const ctx_{{ position_data.position_id }} = document.getElementById('chart_{{ position_data.position_id }}').getContext('2d');
+charts[{{ position_data.position_id }}] = new Chart(ctx_{{ position_data.position_id }}, {
+    type: 'bar',
+    data: {
+        labels: [{% for candidate in position_data.candidates %}'{{ candidate.name }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+        datasets: [{
+            label: 'Votes Received',
+            data: [{% for candidate in position_data.candidates %}{{ candidate.votes }}{% if not loop.last %}, {% endif %}{% endfor %}],
+            backgroundColor: chartColors.slice(0, {{ position_data.candidates|length }}),
+            borderColor: '#fff',
+            borderWidth: 2,
+            borderRadius: 8,
+            barPercentage: 0.7,
+            categoryPercentage: 0.8
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    font: { size: 12, weight: '500' },
+                    boxWidth: 12,
+                    usePointStyle: true
+                }
+            },
+            title: {
+                display: true,
+                text: 'Vote Distribution',
+                font: { size: 14, weight: '600' },
+                color: '#2c3e50'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return `${context.label}: ${context.raw} votes`;
+                    }
+                },
+                backgroundColor: '#2c3e50',
+                titleColor: '#fff',
+                bodyColor: '#e9ecef',
+                padding: 10,
+                cornerRadius: 8
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1,
+                    precision: 0,
+                    font: { weight: '500' }
+                },
+                title: {
+                    display: true,
+                    text: 'Number of Votes',
+                    font: { weight: '600' }
+                },
+                grid: {
+                    color: '#e9ecef',
+                    drawBorder: true
+                }
+            },
+            x: {
+                ticks: {
+                    font: { size: 11 },
+                    rotation: 0,
+                    autoSkip: true,
+                    maxRotation: 45,
+                    minRotation: 0
+                },
+                grid: {
+                    display: false
+                }
+            }
+        },
+        animation: {
+            duration: 750,
+            easing: 'easeInOutQuart'
+        }
+    }
+});
+{% endfor %}
+
+// Socket.IO for real-time updates
+const socket = io();
+
+socket.on('vote_update', function(data) {
+    if (data.election_id == {{ election.id }}) {
+        console.log('📊 New vote received! Updating results...');
+        fetchResults();
+    }
+});
+
+// Fetch latest results via API
+function fetchResults() {
+    fetch('/vote/api/results/{{ election.id }}')
+        .then(response => response.json())
+        .then(data => {
+            updateResults(data);
+        })
+        .catch(error => console.error('Error fetching results:', error));
+}
+
+// Update UI with new results
+function updateResults(resultsData) {
+    for (const [positionTitle, positionData] of Object.entries(resultsData)) {
+        const chart = charts[positionData.position_id];
+        if (chart) {
+            const newVotes = positionData.candidates.map(c => c.votes);
+            const totalVotes = newVotes.reduce((a, b) => a + b, 0);
+            
+            // Update chart data with animation
+            chart.data.datasets[0].data = newVotes;
+            chart.update();
+            
+            // Update total votes display with animation
+            const totalVotesElement = document.getElementById('totalVotes');
+            if (totalVotesElement) {
+                totalVotesElement.innerHTML = totalVotes;
+                totalVotesElement.style.transform = 'scale(1.1)';
+                setTimeout(() => {
+                    totalVotesElement.style.transform = 'scale(1)';
+                }, 200);
+            }
+            
+            // Update table
+            const tbody = document.getElementById(`table_${positionData.position_id}`);
+            if (tbody) {
+                let newHtml = '';
+                positionData.candidates.sort((a, b) => b.votes - a.votes).forEach((candidate, index) => {
+                    const percentage = totalVotes > 0 ? ((candidate.votes / totalVotes) * 100).toFixed(2) : 0;
+                    newHtml += `
+                        <tr id="candidate_row_${candidate.id}" style="transition: all 0.3s ease;">
+                            <td>${index === 0 ? '<span class="winner-badge"><i class="bi bi-trophy-fill me-1"></i> Winner</span>' : `<span class="badge bg-secondary rounded-pill">${index + 1}</span>`}</td>
+                            <td>
+                                ${candidate.photo_url ? `<img src="${candidate.photo_url}" class="candidate-img" alt="${candidate.name}">` : ''}
+                                <strong>${candidate.name}</strong>
+                            </td>
+                            <td>${candidate.party}</td>
+                            <td class="vote-count">${candidate.votes}</td>
+                            <td>${percentage}%</td>
+                            <td style="width: 200px;">
+                                <div class="progress">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                         role="progressbar" 
+                                         style="width: ${percentage}%"
+                                         aria-valuenow="${percentage}" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                        ${percentage}%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = newHtml;
+            }
+        }
+    }
+}
+
+// Auto-refresh every 10 seconds as fallback
+setInterval(fetchResults, 10000);
+
+// Join the election room for real-time updates
+socket.emit('join_election', { election_id: {{ election.id }} });
+
+// Add print styles for better printing
+const printStyles = document.createElement('style');
+printStyles.textContent = `
+    @media print {
+        .btn-print, .btn-refresh, .btn-dashboard, .live-badge, .position-header .badge {
+            display: none !important;
+        }
+        .position-card {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        .chart-container {
+            height: 250px;
+        }
+        body {
+            background: white;
+        }
+        .results-card {
+            box-shadow: none;
+        }
+    }
+`;
+document.head.appendChild(printStyles);
+</script>
+{% endblock %}
